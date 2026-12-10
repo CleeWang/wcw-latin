@@ -763,6 +763,16 @@ input[type="file"] {
   text-align: center;
   overflow-wrap: anywhere;
 }
+/* Center all footer notes and the Google Sheets update status */
+.bottom-notes,
+.bottom-notes p,
+#footerNote,
+#storageNotice,
+.source-credit,
+.source-credit p,
+#autoSheetStatus {
+  text-align: center !important;
+}
 
 </style>
 </head>
@@ -1011,8 +1021,7 @@ input[type="file"] {
       <div id="storageNotice" role="status" hidden></div>
 
       <p>
-        Vocabulary updates when the app loads.
-        Progress saved on device.
+        Vocabulary updates when app loads; progress saved on device.
       </p>
 
       <div class="source-credit">
@@ -1023,7 +1032,7 @@ input[type="file"] {
               href="https://www.amazon.com/dp/0615702503?plpRedirect=mhFallback&amp;ref=clp_hp_h_pc"
               target="_blank"
               rel="noopener noreferrer"
-            >Essential Latin Vocabulary</a>
+            >Essential Latin Vocabulary (2013)</a>
           </cite>
           by Mark A. E. Williams.
 
