@@ -773,11 +773,43 @@ input[type="file"] {
 #autoSheetStatus {
   text-align: center !important;
 }
-#completionDialog {
-  width: min(100%, 580px);
-  text-align: center;
+/* Centered completion popup */
+#completionDialog::backdrop {
+  background: rgba(0, 0, 0, 0.4);
 }
 
+#completionDialog {
+  margin: auto;
+  width: min(92vw, 640px);
+  text-align: center;
+
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  bottom: auto;
+}
+/* Match app typography */
+#completionTitle {
+  font-family: inherit;
+  font-size: inherit;
+  font-weight: 800;
+  margin: 0;
+  padding: 0;
+}
+
+#completionBody {
+  font-family: inherit;
+  font-size: inherit;
+  margin: 12px 0 0;
+}
+
+/* Ensure drawer-head doesn't introduce weird spacing */
+#completionDialog .drawer-head {
+  display: block;
+  padding: 0;
+  margin: 0;
+}
 #completionBody {
   margin-left: auto;
   margin-right: auto;
@@ -1073,7 +1105,7 @@ input[type="file"] {
   </div>
 
   <p id="completionBody" class="small" style="margin-top: 14px; font-size: 16px;">
-    You've completed all words in the group!
+    All gems in your bag! Try another group?
   </p>
 
   <div style="margin-top: 18px;">
@@ -1568,10 +1600,8 @@ function checkCompletionAndMaybeOpenPopup() {
 
   completionShownForEpoch = epoch;
 
-  completionTitle.textContent = "Congratulations!";
-  completionBody.textContent =
-    "You've completed all words in the group!";
-  completionDialog.showModal();
+completionTitle.textContent = "Congratulations!";
+completionBody.textContent = "All gems in your bag! Try another group?";  completionDialog.showModal();
 
   // Keep UX consistent: when popup appears, stop any further auto-advancing
   // (Quiz mode isn't timed, but this avoids surprise behavior)
