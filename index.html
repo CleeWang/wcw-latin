@@ -1,0 +1,1952 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#F4F1EA">
+<meta name="apple-mobile-web-app-title" content="WCW Latin">
+
+<title>WCW Latin — Vocabulary Practice</title>
+
+<link rel="icon" type="image/png" href="./logo.png">
+<link rel="apple-touch-icon" href="./logo.png">
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=EB+Garamond:wght@400;500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+
+<style>
+:root {
+  --paper: #F4F1EA;
+  --card: #EAE4D7;
+  --ink: #3A3835;
+  --sage: #8FA395;
+  --rose: #C48B82;
+  --slate: #7D8C96;
+  --muted: #68635C;
+  --line: rgba(58, 56, 53, .16);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: Inter, system-ui, sans-serif;
+  font-size: 15px;
+}
+
+button,
+input,
+select {
+  font: inherit;
+}
+
+button {
+  cursor: pointer;
+  color: var(--ink);
+  -webkit-tap-highlight-color: transparent;
+}
+
+button:disabled {
+  cursor: default;
+  opacity: .65;
+}
+
+button:focus-visible,
+input:focus-visible,
+select:focus-visible {
+  outline: 3px solid var(--slate);
+  outline-offset: 3px;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+.app {
+  width: 100%;
+  max-width: 580px;
+  margin: auto;
+  padding: 20px 20px max(30px, env(safe-area-inset-bottom));
+}
+
+header {
+  text-align: center;
+  margin-bottom: 24px;
+}
+
+.brand-logo {
+  display: block;
+  width: 224px;
+  height: 224px;
+  object-fit: contain;
+  margin: 0 auto 8px;
+  border-radius: 50%;
+}
+
+.brand {
+  font-family: "EB Garamond", Georgia, serif;
+  font-size: 38px;
+  font-weight: 500;
+  line-height: 1.15;
+}
+
+.eyebrow {
+  font-size: 10px;
+  letter-spacing: .14em;
+  text-transform: uppercase;
+  color: var(--muted);
+  line-height: 1.6;
+}
+
+.tagline {
+  margin-top: 8px;
+}
+
+.header-actions {
+  display: flex;
+  justify-content: center;
+  margin-top: 18px;
+}
+
+.quiet {
+  min-height: 44px;
+  padding: 10px 15px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: transparent;
+}
+
+.primary {
+  width: 100%;
+  min-height: 52px;
+  padding: 14px 18px;
+  border: 0;
+  border-radius: 14px;
+  background: var(--ink);
+  color: var(--paper);
+  line-height: 1.4;
+}
+
+.small {
+  font-size: 12px;
+  line-height: 1.65;
+  color: var(--muted);
+}
+
+.stats {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1.25fr;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.stat-label {
+  font-size: 10px;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.stat-value {
+  display: block;
+  margin-top: 7px;
+  font-weight: 600;
+  font-size: 15px;
+}
+
+.track {
+  height: 5px;
+  overflow: hidden;
+  background: var(--card);
+  border-radius: 99px;
+}
+
+.track > div {
+  height: 100%;
+  background: var(--slate);
+  transition: width .25s;
+}
+
+.deck-info {
+  display: flex;
+  justify-content: space-between;
+  gap: 14px;
+  margin: 12px 0 20px;
+}
+
+#deckName {
+  max-width: 65%;
+  overflow-wrap: anywhere;
+}
+
+#cycle {
+  text-align: right;
+}
+
+.mode-tabs {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 5px;
+  padding: 5px;
+  border-radius: 14px;
+  background: var(--card);
+}
+
+.tab {
+  min-height: 44px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  font-size: 12px;
+  padding: 8px;
+}
+
+.tab.active {
+  background: var(--paper);
+  box-shadow: 0 1px 5px rgba(58, 56, 53, .06);
+}
+
+.session {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 54px;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+#clock {
+  color: var(--ink);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.reading-card {
+  min-height: 245px;
+  padding: 28px 22px 22px;
+  background: var(--card);
+  border-radius: 16px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+}
+
+#topic {
+  margin-bottom: 18px;
+}
+
+#latin {
+  margin: 0;
+  font-family: "EB Garamond", Georgia, serif;
+  font-size: clamp(34px, 8vw, 46px);
+  font-weight: 500;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+
+#translation {
+  margin: 18px 0 0;
+  font-size: 18px;
+  line-height: 1.5;
+}
+
+.hint-button {
+  min-height: 44px;
+  margin-top: 16px;
+  padding: 8px;
+  border: 0;
+  background: transparent;
+  font-size: 12px;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+#hint {
+  margin: 4px 0 0;
+  font-size: 13px;
+  line-height: 1.65;
+  color: var(--muted);
+}
+
+#feedback {
+  min-height: 46px;
+  padding: 12px 2px;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.answers {
+  display: grid;
+  gap: 10px;
+}
+
+.answer {
+  width: 100%;
+  min-height: 58px;
+  padding: 15px 18px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: rgba(255, 255, 255, .25);
+  text-align: left;
+  line-height: 1.5;
+}
+
+.answer .letter {
+  font-size: 11px;
+  opacity: .7;
+}
+
+.answer.correct {
+  background: var(--sage);
+  border-color: transparent;
+  opacity: 1;
+}
+
+.answer.incorrect {
+  background: var(--rose);
+  border-color: transparent;
+  opacity: 1;
+}
+
+#next {
+  margin-top: 14px;
+}
+
+.controls {
+  display: flex;
+  gap: 10px;
+}
+
+.controls > button {
+  flex: 1;
+}
+
+#startTimed {
+  margin-top: 8px;
+}
+
+.result-box {
+  background: var(--card);
+  border-radius: 16px;
+  padding: 28px 22px;
+  text-align: center;
+  margin-top: 12px;
+}
+
+.result-score {
+  font-family: "EB Garamond", Georgia, serif;
+  font-size: 56px;
+  margin: 12px 0;
+}
+
+footer {
+  margin-top: 24px;
+  text-align: center;
+}
+
+#storageNotice {
+  margin-top: 12px;
+}
+
+dialog {
+  width: min(100%, 580px);
+  max-height: 90vh;
+  max-height: 90dvh;
+  margin: auto auto 0;
+  padding: 24px;
+  overflow: auto;
+  border: 0;
+  border-radius: 22px 22px 0 0;
+  background: var(--paper);
+  color: var(--ink);
+}
+
+dialog::backdrop {
+  background: rgba(58, 56, 53, .35);
+}
+
+.drawer-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+h2 {
+  margin: 0;
+  font-family: "EB Garamond", Georgia, serif;
+  font-size: 30px;
+  font-weight: 500;
+}
+
+label {
+  display: block;
+  margin: 20px 0 8px;
+  font-size: 13px;
+  font-weight: 500;
+}
+
+input,
+select {
+  width: 100%;
+  min-height: 48px;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: rgba(255, 255, 255, .3);
+  color: var(--ink);
+}
+
+input[type="file"] {
+  font-size: 12px;
+}
+
+.drawer-button {
+  margin-top: 10px;
+  width: 100%;
+}
+
+.separator {
+  border: 0;
+  border-top: 1px solid var(--line);
+  margin: 24px 0;
+}
+
+#deckMessage {
+  min-height: 24px;
+  margin-top: 14px;
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+@media (min-width: 650px) {
+  .app {
+    padding-top: 30px;
+  }
+
+  dialog {
+    margin: auto;
+    border-radius: 22px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+  }
+}
+</style>
+</head>
+
+<body>
+<main class="app">
+
+  <header>
+    <img
+      class="brand-logo"
+      src="./logo.png"
+      alt="WCW hand-drawn logo"
+      width="224"
+      height="224"
+    >
+
+    <div class="brand">WCW Latin</div>
+    <div class="eyebrow tagline">A little Latin, every day</div>
+
+    <div class="header-actions">
+      <button class="quiet" id="manage" type="button">
+        Manage deck
+      </button>
+    </div>
+  </header>
+
+  <section aria-label="Learning statistics">
+    <div class="stats">
+      <div>
+        <span class="stat-label">Topic XP</span>
+        <span class="stat-value" id="xp">0</span>
+      </div>
+
+      <div>
+        <span class="stat-label">Streak</span>
+        <span class="stat-value" id="streak">0 · ×1</span>
+      </div>
+
+      <div>
+        <span class="stat-label">Familiar words</span>
+        <span class="stat-value" id="mastery">0 / 10</span>
+      </div>
+    </div>
+
+    <div
+      class="track"
+      id="masteryTrack"
+      role="progressbar"
+      aria-label="Familiar words"
+      aria-valuemin="0"
+      aria-valuemax="100"
+      aria-valuenow="0"
+    >
+      <div id="progress" style="width:0%"></div>
+    </div>
+  </section>
+
+  <div class="deck-info small">
+    <span id="deckName">Essential Latin</span>
+    <span id="cycle">Day 1 / 14</span>
+  </div>
+
+  <nav class="mode-tabs" aria-label="Practice mode">
+    <button
+      class="tab active"
+      data-mode="study"
+      type="button"
+      aria-pressed="true"
+    >Recognition</button>
+
+    <button
+      class="tab"
+      data-mode="flip"
+      type="button"
+      aria-pressed="false"
+    >Quick Flip</button>
+
+    <button
+      class="tab"
+      data-mode="speed"
+      type="button"
+      aria-pressed="false"
+    >60-Second Practice</button>
+
+    <button
+      class="tab"
+      data-mode="ghost"
+      type="button"
+      aria-pressed="false"
+    >Ghost Race</button>
+  </nav>
+
+  <div class="session">
+    <span id="sessionText">Untimed recognition</span>
+    <span id="clock"></span>
+  </div>
+
+  <section id="practice">
+    <article class="reading-card">
+      <div class="eyebrow" id="topic">Essential Latin</div>
+      <h1 id="latin">Loading…</h1>
+      <p id="translation" hidden></p>
+
+      <button
+        class="hint-button"
+        id="hintToggle"
+        type="button"
+        aria-expanded="false"
+      >Reveal hint</button>
+
+      <p id="hint" hidden></p>
+    </article>
+
+    <div
+      id="feedback"
+      role="status"
+      aria-live="polite"
+    ></div>
+
+    <div class="answers" id="answers"></div>
+
+    <button class="primary" id="next" type="button" hidden>
+      Next word →
+    </button>
+
+    <div class="controls" id="flipControls" hidden>
+      <button class="primary" id="reveal" type="button">
+        Reveal definition
+      </button>
+
+      <button class="quiet" id="flipNext" type="button">
+        Next word →
+      </button>
+    </div>
+
+    <button class="primary" id="startTimed" type="button" hidden>
+      Start 60 seconds
+    </button>
+  </section>
+
+  <section id="result" hidden aria-live="polite">
+    <div class="result-box">
+      <div class="eyebrow" id="resultTitle">Practice complete</div>
+      <div class="result-score" id="resultScore"></div>
+      <p class="small" id="resultDetail"></p>
+
+      <button class="primary" id="again" type="button">
+        Practice again
+      </button>
+    </div>
+  </section>
+
+  <footer class="small">
+    <div id="footerNote">
+      Familiar words stay in your deck and appear less often.
+    </div>
+
+    <div id="storageNotice" role="status" hidden></div>
+
+    <p>
+      Vocabulary can refresh from Google Sheets.
+      Progress stays on this device and browser.
+    </p>
+  </footer>
+
+</main>
+
+<dialog id="drawer" aria-labelledby="drawerTitle">
+  <div class="drawer-head">
+    <h2 id="drawerTitle">Manage deck</h2>
+
+    <button
+      class="quiet"
+      id="closeDrawer"
+      type="button"
+      aria-label="Close Manage Deck"
+    >✕</button>
+  </div>
+
+  <p class="small">
+    Choose a topic for your two-week practice.
+    Each saved deck keeps its own progress and personal best.
+  </p>
+
+  <label for="savedDecks">Saved decks</label>
+  <select id="savedDecks"></select>
+
+  <button
+    class="primary drawer-button"
+    id="useDeck"
+    type="button"
+  >Use selected deck</button>
+
+  <button
+    class="quiet drawer-button"
+    id="refreshSheet"
+    type="button"
+    disabled
+  >Refresh from Google Sheets</button>
+
+  <p class="small" id="sheetStatus">
+    Import a published CSV URL to connect a deck.
+  </p>
+
+  <hr class="separator">
+
+  <label for="deckTitle">New deck name — optional</label>
+  <input
+    id="deckTitle"
+    type="text"
+    placeholder="e.g. Spinoza — Definitions"
+  >
+
+  <label for="csvFile">Upload a CSV file</label>
+  <input
+    id="csvFile"
+    type="file"
+    accept=".csv,text/csv"
+  >
+
+  <p class="small">
+    Required headers: latin, english, topic, hint.
+    Latin and English cells must contain text.
+    Topic and hint cells may be empty.
+    Include at least four distinct English definitions.
+  </p>
+
+  <label for="csvUrl">Published Google Sheets CSV URL</label>
+  <input
+    id="csvUrl"
+    type="url"
+    placeholder="https://docs.google.com/spreadsheets/d/e/…/pub?output=csv"
+  >
+
+  <button
+    class="primary drawer-button"
+    id="importUrl"
+    type="button"
+  >Connect / import Google Sheets</button>
+
+  <p class="small">
+    In Google Sheets: File → Share → Publish to web.
+    Select your vocabulary tab and CSV format.
+    Publishing makes that tab publicly accessible.
+  </p>
+
+  <div id="deckMessage" role="status" aria-live="polite"></div>
+
+  <hr class="separator">
+
+  <button class="quiet" id="resetProgress" type="button">
+    Reset active deck’s progress
+  </button>
+
+  <p class="small">
+    Refresh preserves progress for unchanged words.
+    Changed definitions reset that word’s recognition progress.
+    Changes to the tested vocabulary reset the race personal best.
+  </p>
+</dialog>
+
+<script>
+"use strict";
+
+// Keep the old key so earlier versions can retain browser-local data.
+const STORAGE_KEY = "lectio-v1";
+const $ = id => document.getElementById(id);
+
+const sampleWords = [
+  ["sum, esse, fuī", "to be", "Essential Latin",
+    "Esse gives English “essence.”"],
+
+  ["habeō, habēre, habuī, habitum", "to have; to hold", "Essential Latin",
+    "Think of habit and inhabit."],
+
+  ["possum, posse, potuī", "to be able", "Essential Latin",
+    "Potis + sum: to be capable."],
+
+  ["videō, vidēre, vīdī, vīsum", "to see", "Essential Latin",
+    "Think of vision and video."],
+
+  ["sciō, scīre, scīvī, scītum", "to know", "Essential Latin",
+    "Scientia means knowledge."],
+
+  ["causa, causae f.", "cause; reason", "Essential Latin",
+    "English “cause” preserves the root."],
+
+  ["nātūra, nātūrae f.", "nature", "Essential Latin",
+    "Related to nāscī, to be born."],
+
+  ["mēns, mentis f.", "mind", "Essential Latin",
+    "Mentis gives English “mental.”"],
+
+  ["corpus, corporis n.", "body", "Essential Latin",
+    "Think of corporeal."],
+
+  ["ratiō, ratiōnis f.", "reason; account", "Essential Latin",
+    "Related to ratio and rational."]
+].map(([latin, english, topic, hint], i) => ({
+  id: "w" + i,
+  latin,
+  english,
+  topic,
+  hint
+}));
+
+function emptyWordStats() {
+  return {
+    run: 0,
+    misses: 0,
+    seen: 0
+  };
+}
+
+function freshStats(words) {
+  return {
+    xp: 0,
+    streak: 0,
+    bestStreak: 0,
+    started: Date.now(),
+    words: Object.fromEntries(
+      words.map(word => [word.id, emptyWordStats()])
+    ),
+    best: null
+  };
+}
+
+function initialDatabase() {
+  return {
+    active: "sample",
+    decks: {
+      sample: {
+        name: "Essential Latin",
+        words: sampleWords,
+        stats: freshStats(sampleWords)
+      }
+    }
+  };
+}
+
+let db;
+
+try {
+  db = JSON.parse(localStorage.getItem(STORAGE_KEY));
+
+  if (
+    !db ||
+    !db.decks ||
+    !db.decks[db.active] ||
+    !Array.isArray(db.decks[db.active].words)
+  ) {
+    throw new Error("No usable saved database.");
+  }
+
+  // Fill in fields missing from earlier versions.
+  for (const savedDeck of Object.values(db.decks)) {
+    if (!savedDeck.stats) {
+      savedDeck.stats = freshStats(savedDeck.words);
+    }
+
+    const s = savedDeck.stats;
+
+    s.xp = Number(s.xp) || 0;
+    s.streak = Number(s.streak) || 0;
+    s.bestStreak = Number(s.bestStreak) || 0;
+    s.started = Number(s.started) || Date.now();
+    s.words = s.words || {};
+    s.best = s.best || null;
+
+    for (const word of savedDeck.words) {
+      s.words[word.id] = {
+        ...emptyWordStats(),
+        ...(s.words[word.id] || {})
+      };
+    }
+  }
+} catch {
+  db = initialDatabase();
+}
+
+function save() {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(db));
+  } catch {
+    $("storageNotice").hidden = false;
+    $("storageNotice").textContent =
+      "Browser storage is unavailable or full. Progress may not survive a reload.";
+  }
+}
+
+function activeDeck() {
+  return db.decks[db.active];
+}
+
+function activeStats() {
+  return activeDeck().stats;
+}
+
+function wordStats(id) {
+  const s = activeStats();
+
+  if (!s.words[id]) {
+    s.words[id] = emptyWordStats();
+  }
+
+  return s.words[id];
+}
+
+function shuffle(items) {
+  const copy = [...items];
+
+  for (let i = copy.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [copy[i], copy[j]] = [copy[j], copy[i]];
+  }
+
+  return copy;
+}
+
+function latinKey(text) {
+  return text.trim().normalize("NFC").toLowerCase();
+}
+
+function definitionKey(text) {
+  return text.trim().normalize("NFC");
+}
+
+let mode = "study";
+let queue = [];
+let current = null;
+let answered = false;
+
+let running = false;
+let timer = null;
+let advanceTimer = null;
+let sessionVersion = 0;
+
+let startedAt = 0;
+let deadline = 0;
+let sessionCorrect = 0;
+let sessionAttempts = 0;
+let raceEvents = [];
+let ghostBest = null;
+let busy = false;
+
+function isTimed() {
+  return mode === "speed" || mode === "ghost";
+}
+
+function multiplier() {
+  return Math.min(
+    4,
+    1 + Math.floor(activeStats().streak / 5)
+  );
+}
+
+function updateStats() {
+  const d = activeDeck();
+  const s = activeStats();
+
+  const familiar = d.words.filter(
+    word => wordStats(word.id).run >= 2
+  ).length;
+
+  const percentage = Math.round(
+    familiar / d.words.length * 100
+  );
+
+  $("xp").textContent = s.xp.toLocaleString();
+  $("streak").textContent =
+    `${s.streak} · ×${multiplier()}`;
+  $("mastery").textContent =
+    `${familiar} / ${d.words.length}`;
+
+  $("progress").style.width = percentage + "%";
+  $("masteryTrack").setAttribute(
+    "aria-valuenow",
+    String(percentage)
+  );
+
+  $("deckName").textContent = d.name;
+
+  const day = Math.max(
+    1,
+    Math.floor((Date.now() - s.started) / 86400000) + 1
+  );
+
+  $("cycle").textContent = day <= 14
+    ? `Day ${day} / 14`
+    : "Ready for a new topic";
+}
+
+function stopTimers() {
+  clearInterval(timer);
+  clearTimeout(advanceTimer);
+  timer = null;
+  advanceTimer = null;
+  running = false;
+}
+
+function weightedWord(previousId) {
+  let candidates = activeDeck().words.filter(
+    word => word.id !== previousId
+  );
+
+  if (!candidates.length) {
+    candidates = activeDeck().words;
+  }
+
+  const weight = word =>
+    wordStats(word.id).run >= 2 ? 0.25 : 1;
+
+  const total = candidates.reduce(
+    (sum, word) => sum + weight(word),
+    0
+  );
+
+  let ticket = Math.random() * total;
+
+  for (const word of candidates) {
+    ticket -= weight(word);
+
+    if (ticket < 0) {
+      return word;
+    }
+  }
+
+  return candidates[candidates.length - 1];
+}
+
+function fillQueue() {
+  if (mode !== "study") {
+    queue = shuffle(activeDeck().words).map(
+      word => word.id
+    );
+    return;
+  }
+
+  // All words remain eligible.
+  // Familiar words have one-quarter the selection weight.
+  queue = [];
+
+  let previousId = current?.id || null;
+  const size = Math.max(12, activeDeck().words.length);
+
+  for (let i = 0; i < size; i++) {
+    const word = weightedWord(previousId);
+    queue.push(word.id);
+    previousId = word.id;
+  }
+}
+
+function scheduleRetry(id) {
+  // Remove other queued copies so the next scheduled appearance
+  // follows 3–4 intervening cards.
+  queue = queue.filter(queuedId => queuedId !== id);
+
+  const gap = 3 + Math.floor(Math.random() * 2);
+  const otherWords = activeDeck().words.filter(
+    word => word.id !== id
+  );
+
+  while (queue.length < gap) {
+    const previousId = queue.length
+      ? queue[queue.length - 1]
+      : id;
+
+    let candidates = otherWords.filter(
+      word => word.id !== previousId
+    );
+
+    if (!candidates.length) {
+      candidates = otherWords;
+    }
+
+    queue.push(shuffle(candidates)[0].id);
+  }
+
+  queue.splice(gap, 0, id);
+}
+
+function reduceQueuedFrequency(id) {
+  // A word that just became familiar loses extra queued copies.
+  // Future batches still include it at a lower selection weight.
+  queue = queue.filter(queuedId => queuedId !== id);
+}
+
+function resetSession() {
+  stopTimers();
+  sessionVersion++;
+
+  current = null;
+  answered = false;
+  sessionCorrect = 0;
+  sessionAttempts = 0;
+  raceEvents = [];
+
+  const best = activeStats().best;
+  ghostBest = best
+    ? JSON.parse(JSON.stringify(best))
+    : null;
+
+  $("practice").hidden = false;
+  $("result").hidden = true;
+  $("feedback").textContent = "";
+  $("clock").textContent = "";
+
+  $("next").hidden = true;
+  $("translation").hidden = true;
+  $("hint").hidden = true;
+  $("hintToggle").hidden = false;
+
+  $("answers").replaceChildren();
+  $("answers").hidden = mode === "flip" || isTimed();
+  $("flipControls").hidden = mode !== "flip";
+  $("startTimed").hidden = !isTimed();
+
+  document.querySelectorAll("[data-mode]").forEach(button => {
+    const selected = button.dataset.mode === mode;
+    button.classList.toggle("active", selected);
+    button.setAttribute("aria-pressed", String(selected));
+  });
+
+  $("footerNote").textContent = mode === "flip"
+    ? "Quick Flip is unscored. Recognition practice builds familiarity."
+    : mode === "study"
+      ? "Familiar words remain in rotation at a lower frequency. Misses return after 3–4 cards."
+      : "Timed modes use an evenly shuffled list, with extra retries for words needing practice.";
+
+  updateStats();
+  fillQueue();
+
+  if (isTimed()) {
+    $("topic").textContent = activeDeck().name;
+
+    $("latin").textContent = mode === "ghost"
+      ? "Race your past self"
+      : "A minute of Latin";
+
+    $("hintToggle").hidden = true;
+    $("clock").textContent = "60s";
+
+    $("sessionText").textContent = mode === "ghost"
+      ? ghostBest
+        ? `Personal best: ${ghostBest.score} correct`
+        : "Set your first personal best"
+      : `Personal best: ${best ? best.score : "—"} correct`;
+
+    $("startTimed").textContent =
+      mode === "ghost" && !ghostBest
+        ? "Set a baseline · 60 seconds"
+        : "Start 60 seconds";
+  } else {
+    $("sessionText").textContent = mode === "flip"
+      ? "Unscored flashcards"
+      : "Untimed recognition";
+
+    nextCard();
+  }
+}
+
+function nextCard() {
+  clearTimeout(advanceTimer);
+  advanceTimer = null;
+
+  if (isTimed()) {
+    if (!running) return;
+
+    if (performance.now() >= deadline) {
+      finishTimed();
+      return;
+    }
+  }
+
+  if (!queue.length) {
+    fillQueue();
+  }
+
+  current = activeDeck().words.find(
+    word => word.id === queue.shift()
+  );
+
+  if (!current) {
+    fillQueue();
+    current = activeDeck().words.find(
+      word => word.id === queue.shift()
+    );
+  }
+
+  answered = false;
+
+  $("topic").textContent =
+    current.topic || activeDeck().name;
+
+  $("latin").textContent = current.latin;
+  $("translation").textContent = current.english;
+  $("translation").hidden = true;
+
+  $("hint").textContent =
+    current.hint || "No hint supplied for this word.";
+
+  $("hint").hidden = true;
+  $("hintToggle").hidden = false;
+  $("hintToggle").textContent = "Reveal hint";
+  $("hintToggle").setAttribute("aria-expanded", "false");
+
+  $("feedback").textContent = "";
+  $("next").hidden = true;
+  $("reveal").textContent = "Reveal definition";
+  $("answers").replaceChildren();
+
+  if (mode === "flip") {
+    $("answers").hidden = true;
+    return;
+  }
+
+  $("answers").hidden = false;
+
+  const alternatives = [...new Set(
+    activeDeck().words.map(word => word.english)
+  )].filter(english => english !== current.english);
+
+  const choices = shuffle([
+    current.english,
+    ...shuffle(alternatives).slice(0, 3)
+  ]);
+
+  choices.forEach((definition, index) => {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "answer";
+    button.dataset.definition = definition;
+
+    const letter = document.createElement("span");
+    letter.className = "letter";
+    letter.textContent = String.fromCharCode(65 + index);
+
+    const label = document.createElement("span");
+    label.textContent = definition;
+
+    button.append(letter, label);
+
+    button.addEventListener("click", () => {
+      selectAnswer(definition, button);
+    });
+
+    $("answers").append(button);
+  });
+}
+
+function selectAnswer(definition, selectedButton) {
+  if (answered || !current) return;
+
+  if (isTimed()) {
+    if (!running) return;
+
+    if (performance.now() >= deadline) {
+      finishTimed();
+      return;
+    }
+  }
+
+  answered = true;
+
+  const correct = definition === current.english;
+  const s = activeStats();
+  const ws = wordStats(current.id);
+  const previousRun = ws.run;
+
+  ws.seen++;
+  sessionAttempts++;
+
+  if (correct) {
+    ws.run = Math.min(2, ws.run + 1);
+
+    s.streak++;
+    s.bestStreak = Math.max(s.bestStreak, s.streak);
+
+    const gained = 10 * multiplier();
+    s.xp += gained;
+    sessionCorrect++;
+
+    if (isTimed()) {
+      raceEvents.push({
+        t: performance.now() - startedAt,
+        score: sessionCorrect
+      });
+    }
+
+    $("feedback").textContent =
+      `✓ Correct · +${gained} XP` +
+      (ws.run >= 2
+        ? " · familiar"
+        : " · one more correct recognition");
+
+    if (ws.run < 2) {
+      scheduleRetry(current.id);
+    } else if (mode === "study" && previousRun < 2) {
+      reduceQueuedFrequency(current.id);
+    }
+  } else {
+    ws.run = 0;
+    ws.misses++;
+    s.streak = 0;
+
+    scheduleRetry(current.id);
+
+    selectedButton.classList.add("incorrect");
+
+    $("feedback").textContent =
+      `Not quite — ${current.english}. ` +
+      "Scheduled to return after 3–4 other cards.";
+  }
+
+  for (const button of $("answers").children) {
+    button.disabled = true;
+
+    if (button.dataset.definition === current.english) {
+      button.classList.add("correct");
+    }
+  }
+
+  save();
+  updateStats();
+
+  if (isTimed()) {
+    updateClock();
+
+    if (!running) return;
+
+    const version = sessionVersion;
+
+    advanceTimer = setTimeout(() => {
+      if (running && version === sessionVersion) {
+        nextCard();
+      }
+    }, correct ? 350 : 1000);
+  } else {
+    $("next").hidden = false;
+  }
+}
+
+function startTimed() {
+  if (running) return;
+
+  $("startTimed").hidden = true;
+
+  running = true;
+  startedAt = performance.now();
+  deadline = startedAt + 60000;
+
+  nextCard();
+
+  timer = setInterval(updateClock, 100);
+  updateClock();
+}
+
+function updateClock() {
+  if (!running) return;
+
+  const now = performance.now();
+  const remaining = Math.max(
+    0,
+    Math.ceil((deadline - now) / 1000)
+  );
+
+  $("clock").textContent = remaining + "s";
+
+  if (mode === "ghost" && ghostBest) {
+    const elapsed = now - startedAt;
+    let ghostScore = 0;
+
+    for (const event of ghostBest.events || []) {
+      if (event.t <= elapsed) {
+        ghostScore = event.score;
+      }
+    }
+
+    $("sessionText").textContent =
+      `You ${sessionCorrect} · Ghost ${ghostScore}`;
+  } else {
+    $("sessionText").textContent =
+      `${sessionCorrect} correct · ${sessionAttempts} attempts`;
+  }
+
+  if (now >= deadline) {
+    finishTimed();
+  }
+}
+
+function finishTimed() {
+  if (!running) return;
+
+  stopTimers();
+
+  const previousBest = activeStats().best;
+  const newBest =
+    !previousBest || sessionCorrect > previousBest.score;
+
+  if (newBest) {
+    activeStats().best = {
+      score: sessionCorrect,
+      attempts: sessionAttempts,
+      events: [...raceEvents],
+      date: Date.now()
+    };
+  }
+
+  save();
+
+  const accuracy = sessionAttempts
+    ? Math.round(sessionCorrect / sessionAttempts * 100)
+    : 0;
+
+  let detail =
+    `${sessionAttempts} attempts · ${accuracy}% accuracy. `;
+
+  if (mode === "ghost" && ghostBest) {
+    const difference = sessionCorrect - ghostBest.score;
+
+    detail += difference > 0
+      ? `You beat your ghost by ${difference}. `
+      : difference === 0
+        ? "You matched your ghost. "
+        : `Your ghost finished ${-difference} ahead. `;
+  }
+
+  detail += newBest
+    ? "New personal best."
+    : `Personal best: ${activeStats().best.score}.`;
+
+  $("practice").hidden = true;
+  $("result").hidden = false;
+  $("clock").textContent = "";
+
+  $("resultTitle").textContent = mode === "ghost"
+    ? "Ghost race complete"
+    : "60-second practice complete";
+
+  $("resultScore").textContent = String(sessionCorrect);
+  $("resultDetail").textContent = detail;
+}
+
+// CSV parser: handles quoted commas, escaped quotes, and multiline cells.
+function parseCSV(text) {
+  text = text.replace(/^\uFEFF/, "");
+
+  const rows = [];
+  let row = [];
+  let field = "";
+  let quoted = false;
+
+  for (let i = 0; i < text.length; i++) {
+    const character = text[i];
+
+    if (quoted) {
+      if (character === '"') {
+        if (text[i + 1] === '"') {
+          field += '"';
+          i++;
+        } else {
+          quoted = false;
+        }
+      } else {
+        field += character;
+      }
+    } else if (character === '"') {
+      if (field.length) {
+        throw new Error("Unexpected quote in a CSV field.");
+      }
+
+      quoted = true;
+    } else if (character === ",") {
+      row.push(field);
+      field = "";
+    } else if (character === "\n" || character === "\r") {
+      if (character === "\r" && text[i + 1] === "\n") {
+        i++;
+      }
+
+      row.push(field);
+
+      if (row.some(cell => cell.trim())) {
+        rows.push(row);
+      }
+
+      row = [];
+      field = "";
+    } else {
+      field += character;
+    }
+  }
+
+  if (quoted) {
+    throw new Error("A quoted CSV field was not closed.");
+  }
+
+  row.push(field);
+
+  if (row.some(cell => cell.trim())) {
+    rows.push(row);
+  }
+
+  if (rows.length < 2) {
+    throw new Error("The CSV needs headers and vocabulary rows.");
+  }
+
+  const headers = rows.shift().map(
+    header => header.trim().toLowerCase()
+  );
+
+  const required = ["latin", "english", "topic", "hint"];
+
+  if (required.some(header => !headers.includes(header))) {
+    throw new Error(
+      "Required CSV headers: latin, english, topic, hint."
+    );
+  }
+
+  const seen = new Set();
+
+  const words = rows.map((cells, index) => {
+    const get = header =>
+      (cells[headers.indexOf(header)] || "").trim();
+
+    const latin = get("latin");
+    const english = get("english");
+
+    if (!latin || !english) {
+      throw new Error(
+        `Row ${index + 2}: Latin and English cannot be empty.`
+      );
+    }
+
+    const identity = latinKey(latin);
+
+    if (seen.has(identity)) {
+      throw new Error(`Duplicate Latin headword: ${latin}`);
+    }
+
+    seen.add(identity);
+
+    return {
+      id: "w" + index,
+      latin,
+      english,
+      topic: get("topic"),
+      hint: get("hint")
+    };
+  });
+
+  if (
+    words.length < 4 ||
+    new Set(words.map(word => word.english)).size < 4
+  ) {
+    throw new Error(
+      "Use at least four words with four distinct English definitions."
+    );
+  }
+
+  return words;
+}
+
+function deckID(words) {
+  const text = JSON.stringify(words);
+  let hash = 2166136261;
+
+  for (let i = 0; i < text.length; i++) {
+    hash ^= text.charCodeAt(i);
+    hash = Math.imul(hash, 16777619);
+  }
+
+  return "deck-" + (hash >>> 0).toString(16);
+}
+
+function importWords(words, fallbackName) {
+  let id = deckID(words);
+
+  while (
+    db.decks[id] &&
+    JSON.stringify(db.decks[id].words) !== JSON.stringify(words)
+  ) {
+    id += "-x";
+  }
+
+  const enteredName = $("deckTitle").value.trim();
+
+  if (!db.decks[id]) {
+    db.decks[id] = {
+      name: enteredName || fallbackName,
+      words,
+      stats: freshStats(words)
+    };
+  } else if (enteredName) {
+    db.decks[id].name = enteredName;
+  }
+
+  db.active = id;
+  save();
+  resetSession();
+  refreshDecks();
+
+  return id;
+}
+
+function vocabularySignature(words) {
+  return JSON.stringify(
+    words.map(word => [
+      latinKey(word.latin),
+      definitionKey(word.english)
+    ]).sort((a, b) =>
+      a[0].localeCompare(b[0]) ||
+      a[1].localeCompare(b[1])
+    )
+  );
+}
+
+function syncSheetDeck(id, incomingWords, url) {
+  const target = db.decks[id];
+  const oldWords = target.words;
+  const oldStats = target.stats;
+
+  const oldByLatin = new Map(
+    oldWords.map(word => [latinKey(word.latin), word])
+  );
+
+  const incomingKeys = new Set(
+    incomingWords.map(word => latinKey(word.latin))
+  );
+
+  const removed = oldWords.filter(
+    word => !incomingKeys.has(latinKey(word.latin))
+  ).length;
+
+  let added = 0;
+  let changed = 0;
+  let preserved = 0;
+
+  const nextWordStats = {};
+
+  for (const word of incomingWords) {
+    const previous = oldByLatin.get(latinKey(word.latin));
+
+    const sameDefinition = previous &&
+      definitionKey(previous.english) ===
+      definitionKey(word.english);
+
+    if (sameDefinition && oldStats.words[previous.id]) {
+      nextWordStats[word.id] = {
+        ...oldStats.words[previous.id]
+      };
+      preserved++;
+    } else {
+      nextWordStats[word.id] = emptyWordStats();
+
+      if (previous) {
+        changed++;
+      } else {
+        added++;
+      }
+    }
+  }
+
+  const vocabularyChanged =
+    vocabularySignature(oldWords) !==
+    vocabularySignature(incomingWords);
+
+  target.words = incomingWords;
+  target.stats.words = nextWordStats;
+  target.sourceUrl = url;
+  target.lastSynced = Date.now();
+
+  if (vocabularyChanged) {
+    target.stats.best = null;
+    target.stats.streak = 0;
+  }
+
+  db.active = id;
+
+  save();
+  resetSession();
+  refreshDecks();
+
+  $("deckMessage").textContent =
+    `Refreshed: ${preserved} preserved, ${added} added, ` +
+    `${changed} definitions changed, ${removed} removed. ` +
+    (vocabularyChanged
+      ? "Personal best and current streak reset because the tested vocabulary changed. XP retained."
+      : "Personal best and progress retained.");
+}
+
+async function downloadSheet(rawUrl) {
+  let url;
+
+  try {
+    url = new URL(rawUrl.trim());
+  } catch {
+    throw new Error("Please enter a valid published CSV URL.");
+  }
+
+  if (!["https:", "http:"].includes(url.protocol)) {
+    throw new Error("Use an HTTP or HTTPS CSV URL.");
+  }
+
+  const controller = new AbortController();
+
+  const timeout = setTimeout(
+    () => controller.abort(),
+    15000
+  );
+
+  try {
+    const response = await fetch(url.href, {
+      signal: controller.signal,
+      cache: "no-store"
+    });
+
+    if (!response.ok) {
+      throw new Error(`Download failed (${response.status}).`);
+    }
+
+    const text = await response.text();
+
+    if (text.length > 2 * 1024 * 1024) {
+      throw new Error("Please use a CSV smaller than 2 MB.");
+    }
+
+    if (/^\s*(<!doctype|<html)/i.test(text)) {
+      throw new Error(
+        "This link returns a webpage, not CSV. Use the published CSV link."
+      );
+    }
+
+    return {
+      url: url.href,
+      words: parseCSV(text)
+    };
+  } finally {
+    clearTimeout(timeout);
+  }
+}
+
+function updateSheetStatus() {
+  const selected = db.decks[$("savedDecks").value];
+
+  $("refreshSheet").disabled =
+    busy || !selected?.sourceUrl;
+
+  if (!selected?.sourceUrl) {
+    $("sheetStatus").textContent =
+      "This deck is not linked. Import a published Google Sheets CSV URL.";
+    return;
+  }
+
+  const lastRefresh = selected.lastSynced
+    ? new Date(selected.lastSynced).toLocaleString()
+    : "Not yet refreshed";
+
+  $("sheetStatus").textContent =
+    `Google Sheets connected · Last refresh: ${lastRefresh}`;
+}
+
+function refreshDecks() {
+  $("savedDecks").replaceChildren();
+
+  for (const [id, savedDeck] of Object.entries(db.decks)) {
+    const option = document.createElement("option");
+    option.value = id;
+
+    option.textContent =
+      `${savedDeck.name} · ${savedDeck.words.length} words`;
+
+    option.selected = id === db.active;
+    $("savedDecks").append(option);
+  }
+
+  updateSheetStatus();
+}
+
+function setBusy(value) {
+  busy = value;
+
+  $("drawer").querySelectorAll(
+    "button, input, select"
+  ).forEach(element => {
+    element.disabled = value;
+  });
+
+  if (!value) {
+    updateSheetStatus();
+  }
+}
+
+function showImportError(error) {
+  $("deckMessage").textContent =
+    error.name === "AbortError"
+      ? "The download timed out. Your existing deck is unchanged."
+      : `${error.message} If browser access is blocked, upload the CSV instead.`;
+}
+
+// Practice buttons
+$("hintToggle").addEventListener("click", () => {
+  const reveal = $("hint").hidden;
+
+  $("hint").hidden = !reveal;
+  $("hintToggle").textContent =
+    reveal ? "Hide hint" : "Reveal hint";
+
+  $("hintToggle").setAttribute(
+    "aria-expanded",
+    String(reveal)
+  );
+});
+
+$("next").addEventListener("click", nextCard);
+$("flipNext").addEventListener("click", nextCard);
+$("startTimed").addEventListener("click", startTimed);
+$("again").addEventListener("click", resetSession);
+
+$("reveal").addEventListener("click", () => {
+  $("translation").hidden = !$("translation").hidden;
+
+  $("reveal").textContent = $("translation").hidden
+    ? "Reveal definition"
+    : "Hide definition";
+});
+
+document.querySelectorAll("[data-mode]").forEach(button => {
+  button.addEventListener("click", () => {
+    mode = button.dataset.mode;
+    resetSession();
+  });
+});
+
+// Drawer buttons
+$("manage").addEventListener("click", () => {
+  if (running) {
+    // Discard an incomplete race rather than record it as a 60-second result.
+    resetSession();
+  }
+
+  refreshDecks();
+  $("deckMessage").textContent = "";
+  $("drawer").showModal();
+});
+
+$("closeDrawer").addEventListener("click", () => {
+  $("drawer").close();
+});
+
+$("drawer").addEventListener("cancel", event => {
+  if (busy) {
+    event.preventDefault();
+  }
+});
+
+$("savedDecks").addEventListener(
+  "change",
+  updateSheetStatus
+);
+
+$("useDeck").addEventListener("click", () => {
+  db.active = $("savedDecks").value;
+  save();
+  resetSession();
+  $("drawer").close();
+});
+
+$("csvFile").addEventListener("change", async event => {
+  const file = event.target.files[0];
+  if (!file) return;
+
+  setBusy(true);
+  $("deckMessage").textContent = "Reading CSV…";
+
+  try {
+    if (file.size > 2 * 1024 * 1024) {
+      throw new Error("Please use a CSV smaller than 2 MB.");
+    }
+
+    const words = parseCSV(await file.text());
+
+    importWords(
+      words,
+      file.name.replace(/\.csv$/i, "")
+    );
+
+    $("deckMessage").textContent =
+      `Loaded ${words.length} words. ` +
+      "A file upload is a snapshot; use URL import to connect Google Sheets.";
+  } catch (error) {
+    $("deckMessage").textContent = error.message;
+  } finally {
+    event.target.value = "";
+    setBusy(false);
+  }
+});
+
+$("importUrl").addEventListener("click", async () => {
+  setBusy(true);
+  $("importUrl").textContent = "Connecting…";
+  $("deckMessage").textContent = "";
+
+  try {
+    const result = await downloadSheet($("csvUrl").value);
+
+    let linkedId =
+      activeDeck().sourceUrl === result.url
+        ? db.active
+        : Object.keys(db.decks).find(
+            id => db.decks[id].sourceUrl === result.url
+          );
+
+    if (linkedId) {
+      syncSheetDeck(linkedId, result.words, result.url);
+
+      const enteredName = $("deckTitle").value.trim();
+
+      if (enteredName) {
+        db.decks[linkedId].name = enteredName;
+        save();
+        refreshDecks();
+        updateStats();
+      }
+    } else {
+      const id = importWords(
+        result.words,
+        "Google Sheets Latin"
+      );
+
+      db.decks[id].sourceUrl = result.url;
+      db.decks[id].lastSynced = Date.now();
+
+      save();
+      refreshDecks();
+
+      $("deckMessage").textContent =
+        `Connected ${result.words.length} words. ` +
+        "After editing the sheet, use Refresh from Google Sheets.";
+    }
+  } catch (error) {
+    showImportError(error);
+  } finally {
+    $("importUrl").textContent =
+      "Connect / import Google Sheets";
+    setBusy(false);
+  }
+});
+
+$("refreshSheet").addEventListener("click", async () => {
+  const id = $("savedDecks").value;
+  const selected = db.decks[id];
+
+  if (!selected?.sourceUrl) {
+    $("deckMessage").textContent =
+      "Import a published CSV URL first.";
+    return;
+  }
+
+  setBusy(true);
+  $("refreshSheet").textContent = "Refreshing…";
+  $("deckMessage").textContent = "";
+
+  try {
+    const result = await downloadSheet(selected.sourceUrl);
+    syncSheetDeck(id, result.words, result.url);
+  } catch (error) {
+    showImportError(error);
+  } finally {
+    $("refreshSheet").textContent =
+      "Refresh from Google Sheets";
+    setBusy(false);
+  }
+});
+
+$("resetProgress").addEventListener("click", () => {
+  const confirmed = confirm(
+    "Reset XP, familiarity, streak, and personal best for the active deck?"
+  );
+
+  if (!confirmed) return;
+
+  activeDeck().stats = freshStats(activeDeck().words);
+
+  save();
+  resetSession();
+
+  $("deckMessage").textContent =
+    "Active deck’s progress reset. Its Google Sheets connection is retained.";
+});
+
+document.addEventListener("visibilitychange", () => {
+  if (!document.hidden && running) {
+    updateClock();
+  }
+});
+
+// Start the app only after all elements and handlers exist.
+save();
+refreshDecks();
+resetSession();
+</script>
+</body>
+</html>
