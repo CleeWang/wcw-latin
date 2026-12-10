@@ -1157,7 +1157,7 @@ input[type="file"] {
 
 const STORAGE_KEY = "lectio-v1";
 // --- Count anonymous usage via Google Apps Script (raw counts) ---
-const WEB_APP_URL = "https://script.google.com/macros/s/AKfycbx-CTH6owMKjtXbkvO672wCiSGxGzeFSSh91vyGse6-xHz9X3STkAaPpdO9xMzV-Tg/exec";
+const WEB_APP_URL = "https://script.google.com/macros/s/AKfycbxrTqN7B4gSH09pOpIGv_9LXl5v4-54C5WS11HmmzmlAdCjgXiU01cvCJcy52--My4/exec";
 
 function sendCount(event) {
   try {
@@ -2045,9 +2045,7 @@ function parseCSV(text) {
     throw new Error("The CSV needs headers and vocabulary rows.");
   }
 
-  const headers = rows.shift().map(
-    header => header.trim().toLowerCase()
-  );
+  const headers = rows.shift().map(header => header.trim().toLowerCase());
 
   const required = ["latin", "english", "topic", "hint"];
 
@@ -2057,7 +2055,13 @@ function parseCSV(text) {
     );
   }
 
+  // Optional header for deck naming
+  const deckNameHeader = headers.includes("deckname")
+    ? "deckname"
+    : null;
+
   const seen = new Set();
+  let deckName = null;
 
   const words = rows.map((cells, index) => {
     const get = header =>
@@ -2065,6 +2069,21 @@ function parseCSV(text) {
 
     const latin = get("latin");
     const english = get("english");
+
+    // Metadata row (first data row)
+    // Detect by sentinel + DeckName column present.
+if (
+  deckNameHeader &&
+  index === 0 &&
+  latin === "__DECK_NAME__" &&
+  english === "__DECK_NAME__"
+) {
+      const dn = get(deckNameHeader);
+      if (dn) deckName = dn;
+
+      // Return null and filter later
+      return null;
+    }
 
     if (!latin || !english) {
       throw new Error(
@@ -2087,7 +2106,7 @@ function parseCSV(text) {
       topic: get("topic"),
       hint: get("hint")
     };
-  });
+  }).filter(Boolean);
 
   if (
     words.length < 4 ||
@@ -2099,7 +2118,9 @@ function parseCSV(text) {
     );
   }
 
-  return words;
+  // Return both words and optional deckName
+  // (Callers need to be updated to use words.words or words directly)
+  return { words, deckName };
 }
 
 function normalizedUrl(raw) {
@@ -2164,7 +2185,8 @@ async function downloadSheet(rawUrl) {
       );
     }
 
-    return { url: url.href, words: parseCSV(text) };
+const parsed = parseCSV(text);
+return { url: url.href, words: parsed.words, deckName: parsed.deckName };
   } finally {
     clearTimeout(timeout);
   }
@@ -2450,7 +2472,8 @@ function applyDownloadedDefault(result, id) {
     if (id) {
       syncSheetDeck(id, result.words, result.url, false);
     } else {
-      id = createOrReuseDeck(result.words, DEFAULT_DECK_NAME);
+      const name = result.deckName || DEFAULT_DECK_NAME;
+id = createOrReuseDeck(result.words, name);
       db.decks[id].sourceUrl = result.url;
       db.decks[id].lastSynced = Date.now();
     }
@@ -2652,9 +2675,11 @@ $("csvFile").addEventListener("change", async event => {
       throw new Error("Please use a CSV smaller than 2 MB.");
     }
 
-    const words = parseCSV(await file.text());
+const parsed = parseCSV(await file.text());
+const words = parsed.words;
+const deckName = parsed.deckName || file.name.replace(/\.csv$/i, "");
 
-    importWords(words, file.name.replace(/\.csv$/i, ""));
+importWords(words, deckName);
 
     $("deckMessage").textContent =
       `Loaded ${words.length} words. ` +
@@ -2689,8 +2714,9 @@ $("importUrl").addEventListener("click", async () => {
         save();
       }
     } else {
-      const id = importWords(result.words, "Google Sheets Latin");
-
+     const fallbackName = "Google Sheets Latin";
+const deckName = result.deckName || fallbackName;
+const id = importWords(result.words, deckName);
       db.decks[id].sourceUrl = result.url;
       db.decks[id].lastSynced = Date.now();
 
