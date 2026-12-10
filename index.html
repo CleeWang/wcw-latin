@@ -748,6 +748,24 @@ input[type="file"] {
   outline: 3px solid var(--slate);
   outline-offset: 3px;
 }
+#autoSheetStatus {
+  text-align: center;
+}
+/* Small handwritten prompt beneath the title */
+
+.compact-header .header-prompt {
+  margin-top: 4px;
+  padding: 0;
+  font-family: "Amatic SC", "EB Garamond", serif;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.3;
+  letter-spacing: normal;
+  text-transform: none;
+  color: var(--muted);
+  text-align: center;
+  overflow-wrap: anywhere;
+}
 
 </style>
 </head>
@@ -767,9 +785,11 @@ input[type="file"] {
 
     <div class="brand-text">
       <div class="brand">WCW Latin</div>
-      <div class="eyebrow tagline">A little Latin, every day</div>
+      <div class="header-prompt">
+        &quot;Walle, have you worked on Latin today?&quot
+      </div>
     </div>
-  </header>
+
 
 
 
@@ -1633,7 +1653,7 @@ function resetSession() {
   $("footerNote").textContent = mode === "flip"
     ? "Flash is unscored. Recognition practice builds familiarity."
     : mode === "study"
-      ? "Familiar words appear less often. Misses return after 3–4 other cards."
+      ? "Familiar words appear less often."
       : "Timed modes use shuffled topic vocabulary, with extra retries.";
 
   updateStats();
