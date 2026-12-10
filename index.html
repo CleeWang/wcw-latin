@@ -822,6 +822,29 @@ input[type="file"] {
   padding: 0 10px;
 }
 </style>
+<link rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Amatic+SC:wght@700&display=swap">
+
+<style>
+  .gems-popup {
+    border-radius: 20px;
+  }
+
+  .gems-popup .gems-popup-title {
+    font-family: "Amatic SC", cursive;
+    font-size: 2.75rem;
+    font-weight: 700;
+    line-height: 1;
+  }
+
+  .gems-popup .gems-popup-message {
+    /* Paste the quiz option's text styles here in step 4. */
+  }
+
+  .gems-popup .gems-popup-continue {
+    /* Paste the correct answer's colours here in step 5. */
+  }
+</style>
 </head>
 
 <body>
@@ -1105,7 +1128,7 @@ input[type="file"] {
   </div>
 
   <p id="completionBody" class="small" style="margin-top: 14px; font-size: 16px;">
-    All gems in your bag! Try another group?
+    You've collected all gems in your bag! Try another group?
   </p>
 
   <div style="margin-top: 18px;">
@@ -1601,7 +1624,7 @@ function checkCompletionAndMaybeOpenPopup() {
   completionShownForEpoch = epoch;
 
 completionTitle.textContent = "Congratulations!";
-completionBody.textContent = "All gems in your bag! Try another group?";  completionDialog.showModal();
+completionBody.textContent = "You've collected all gems in your bag! Try another group?";  completionDialog.showModal();
 
   // Keep UX consistent: when popup appears, stop any further auto-advancing
   // (Quiz mode isn't timed, but this avoids surprise behavior)
