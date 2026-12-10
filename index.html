@@ -685,6 +685,30 @@ input[type="file"] {
     display: none;
   }
 }
+/* Selected practice topic */
+.topic-picker {
+  display: block;
+  width: 100%;
+  min-height: 44px;
+  margin: 8px 0 0;
+  padding: 8px 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: transparent;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.5;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.topic-picker::after {
+  content: " ▾";
+}
+
+.topic-picker:hover {
+  background: var(--card);
+}
 
 </style>
 </head>
@@ -810,6 +834,15 @@ input[type="file"] {
     </button>
   </nav>
 
+  <button
+    class="topic-picker"
+    id="selectedTopic"
+    type="button"
+    aria-label="Choose practice topic"
+    aria-haspopup="dialog"
+  >
+    Choose a topic
+  </button>
 
   <div class="session">
     <span id="sessionText">Untimed recognition</span>
@@ -818,7 +851,7 @@ input[type="file"] {
 
   <section id="practice">
     <article class="reading-card">
-      <div class="eyebrow" id="topic">Essential Latin</div>
+            <div class="eyebrow" id="topic" hidden></div>
       <h1 id="latin">Loading…</h1>
       <p id="translation" hidden></p>
 
@@ -943,18 +976,27 @@ input[type="file"] {
   </div>
 
   <p class="small">
-    Choose a topic for your two-week practice.
-    Each saved deck keeps its own progress and personal best.
+    Choose a saved deck, then one practice topic.
+    Each topic keeps its own XP, streak, and personal best.
+    Word familiarity is shared when an entry belongs to multiple topics.
   </p>
 
   <label for="savedDecks">Saved decks</label>
   <select id="savedDecks"></select>
 
+  <label for="practiceTopic">Practice topic</label>
+  <select id="practiceTopic"></select>
+
+  <p class="small" id="topicHelp">
+    Questions and answer choices stay within this topic.
+  </p>
+
   <button
     class="primary drawer-button"
     id="useDeck"
     type="button"
-  >Use selected deck</button>
+  >Use selected deck and topic</button>
+
 
   <button
     class="quiet drawer-button"
@@ -1158,11 +1200,13 @@ function activeDeck() {
 }
 
 function activeStats() {
-  return activeDeck().stats;
+  return ensureTopicState(activeDeck());
 }
 
+
 function wordStats(id) {
-  const s = activeStats();
+  // Familiarity remains attached to the word, not to a topic.
+  const s = activeDeck().stats;
 
   if (!s.words[id]) {
     s.words[id] = emptyWordStats();
@@ -1170,6 +1214,7 @@ function wordStats(id) {
 
   return s.words[id];
 }
+
 
 function shuffle(items) {
   const copy = [...items];
@@ -1222,20 +1267,22 @@ function multiplier() {
 function updateStats() {
   const d = activeDeck();
   const s = activeStats();
+  const words = practiceWords();
 
-  const familiar = d.words.filter(
+  const familiar = words.filter(
     word => wordStats(word.id).run >= 2
   ).length;
 
-  const percentage = Math.round(
-    familiar / d.words.length * 100
-  );
+  const percentage = words.length
+    ? Math.round(familiar / words.length * 100)
+    : 0;
 
   $("xp").textContent = s.xp.toLocaleString();
   $("streak").textContent =
     `${s.streak} · ×${multiplier()}`;
+
   $("mastery").textContent =
-    `${familiar} / ${d.words.length}`;
+    `${familiar} / ${words.length}`;
 
   $("progress").style.width = percentage + "%";
   $("masteryTrack").setAttribute(
@@ -1245,6 +1292,10 @@ function updateStats() {
 
   $("deckName").textContent = d.name;
 
+  $("selectedTopic").textContent =
+    `${d.selectedTopic} · ${words.length} ` +
+    (words.length === 1 ? "word" : "words");
+
   const day = Math.max(
     1,
     Math.floor((Date.now() - s.started) / 86400000) + 1
@@ -1252,8 +1303,22 @@ function updateStats() {
 
   $("cycle").textContent = day <= 14
     ? `Day ${day} / 14`
-    : "Ready for a new topic";
+    : "Two-week cycle complete";
+
+  const canRecognize = recognitionAvailable();
+
+  document.querySelectorAll("[data-mode]").forEach(button => {
+    const unavailable =
+      button.dataset.mode !== "flip" && !canRecognize;
+
+    button.disabled = unavailable;
+
+    button.title = unavailable
+      ? "This topic needs at least two distinct definitions. Use Flash."
+      : "";
+  });
 }
+
 
 function stopTimers() {
   clearInterval(timer);
@@ -1264,12 +1329,12 @@ function stopTimers() {
 }
 
 function weightedWord(previousId) {
-  let candidates = activeDeck().words.filter(
+  let candidates = practiceWords().filter(
     word => word.id !== previousId
   );
 
   if (!candidates.length) {
-    candidates = activeDeck().words;
+    candidates = practiceWords();
   }
 
   const weight = word =>
@@ -1295,7 +1360,7 @@ function weightedWord(previousId) {
 
 function fillQueue() {
   if (mode !== "study") {
-    queue = shuffle(activeDeck().words).map(
+    queue = shuffle(practiceWords()).map(
       word => word.id
     );
     return;
@@ -1306,7 +1371,7 @@ function fillQueue() {
   queue = [];
 
   let previousId = current?.id || null;
-  const size = Math.max(12, activeDeck().words.length);
+  const size = Math.max(12, practiceWords().length);
 
   for (let i = 0; i < size; i++) {
     const word = weightedWord(previousId);
@@ -1321,7 +1386,7 @@ function scheduleRetry(id) {
   queue = queue.filter(queuedId => queuedId !== id);
 
   const gap = 3 + Math.floor(Math.random() * 2);
-  const otherWords = activeDeck().words.filter(
+  const otherWords = practiceWords().filter(
     word => word.id !== id
   );
 
@@ -1441,13 +1506,13 @@ function nextCard() {
     fillQueue();
   }
 
-  current = activeDeck().words.find(
+  current = practiceWords().find(
     word => word.id === queue.shift()
   );
 
   if (!current) {
     fillQueue();
-    current = activeDeck().words.find(
+    current = practiceWords().find(
       word => word.id === queue.shift()
     );
   }
@@ -1482,7 +1547,7 @@ function nextCard() {
   $("answers").hidden = false;
 
   const alternatives = [...new Set(
-    activeDeck().words.map(word => word.english)
+    practiceWords().map(word => word.english)
   )].filter(english => english !== current.english);
 
   const choices = shuffle([
@@ -2040,6 +2105,8 @@ function refreshDecks() {
   }
 
   updateSheetStatus();
+  refreshTopics();
+
 }
 
 function setBusy(value) {
@@ -2100,9 +2167,16 @@ document.querySelectorAll("[data-mode]").forEach(button => {
 // Drawer buttons
 $("manage").addEventListener("click", () => {
   if (running) {
-    // Discard an incomplete race rather than record it as a 60-second result.
+    const confirmed = confirm(
+      "End this timed session to manage your deck or change topic? " +
+      "The incomplete race will not be recorded."
+    );
+
+    if (!confirmed) return;
+
     resetSession();
   }
+
 
   refreshDecks();
   $("deckMessage").textContent = "";
@@ -2119,17 +2193,41 @@ $("drawer").addEventListener("cancel", event => {
   }
 });
 
-$("savedDecks").addEventListener(
-  "change",
-  updateSheetStatus
-);
+$("savedDecks").addEventListener("change", () => {
+  updateSheetStatus();
+  refreshTopics();
+});
+
+$("practiceTopic").addEventListener("change", updateTopicHelp);
+
 
 $("useDeck").addEventListener("click", () => {
-  db.active = $("savedDecks").value;
+  const id = $("savedDecks").value;
+  const selected = db.decks[id];
+  const topic = $("practiceTopic").value;
+
+  if (!selected || !deckTopics(selected).includes(topic)) {
+    $("deckMessage").textContent = "Please choose a valid topic.";
+    return;
+  }
+
+  db.active = id;
+  selected.selectedTopic = topic;
+
+  ensureTopicState(selected);
   save();
   resetSession();
   $("drawer").close();
 });
+// Tap the topic label on the main page to open Update deck.
+$("selectedTopic").addEventListener("click", () => {
+  $("manage").click();
+
+  if ($("drawer").open) {
+    $("practiceTopic").focus();
+  }
+});
+
 
 $("csvFile").addEventListener("change", async event => {
   const file = event.target.files[0];
@@ -2237,22 +2335,28 @@ $("refreshSheet").addEventListener("click", async () => {
     setBusy(false);
   }
 });
-
 $("resetProgress").addEventListener("click", () => {
   const confirmed = confirm(
-    "Reset XP, familiarity, streak, and personal best for the active deck?"
+    "Reset XP, familiarity, streak, and personal best " +
+    "for every topic in the active deck?"
   );
 
   if (!confirmed) return;
 
-  activeDeck().stats = freshStats(activeDeck().words);
+  const deck = activeDeck();
+
+  // Reset ALL words, not just the selected topic.
+  deck.stats = freshStats(deck.words);
+  deck.topicStats = {};
 
   save();
   resetSession();
 
   $("deckMessage").textContent =
-    "Active deck’s progress reset. Its Google Sheets connection is retained.";
+    "All progress for the active deck has been reset. " +
+    "Its Google Sheets connection is retained.";
 });
+
 
 document.addEventListener("visibilitychange", () => {
   if (!document.hidden && running) {
@@ -2260,10 +2364,172 @@ document.addEventListener("visibilitychange", () => {
   }
 });
 
-// Start the app only after all elements and handlers exist.
-save();
+// ----------------------------------------------------
+// Topic support
+// ----------------------------------------------------
+
+function wordTopics(word) {
+  // Our CSV uses " / " for entries shared between topics.
+  // A slash without surrounding spaces stays part of the name.
+  const topics = String(word.topic || "")
+    .split(" / ")
+    .map(topic => topic.trim())
+    .filter(Boolean);
+
+  return topics.length
+    ? [...new Set(topics)]
+    : ["Uncategorized"];
+}
+
+function deckTopics(deck) {
+  // Preserve first appearance in the CSV: normally book order.
+  return [...new Set(
+    deck.words.flatMap(word => wordTopics(word))
+  )];
+}
+
+function wordsForTopic(deck, topic) {
+  return deck.words.filter(
+    word => wordTopics(word).includes(topic)
+  );
+}
+
+function topicStorageKey(topic) {
+  // Prefix prevents special object-property names from colliding.
+  return "topic:" + topic;
+}
+
+function ensureTopicState(deck) {
+  const topics = deckTopics(deck);
+
+  if (!topics.length) {
+    throw new Error("This deck contains no usable vocabulary.");
+  }
+
+  if (!topics.includes(deck.selectedTopic)) {
+    // New decks start with the first topic in book order.
+    // A removed or renamed topic also falls back to the first topic.
+    deck.selectedTopic = topics[0];
+  }
+
+  if (!deck.topicStats || typeof deck.topicStats !== "object") {
+    deck.topicStats = {};
+  }
+
+  for (const topic of topics) {
+    const key = topicStorageKey(topic);
+    const words = wordsForTopic(deck, topic);
+    const signature = vocabularySignature(words);
+
+    if (!Object.prototype.hasOwnProperty.call(deck.topicStats, key)) {
+      // A one-topic legacy deck can safely retain its old totals.
+      // Multi-topic legacy totals cannot reliably be attributed.
+      const legacy = topics.length === 1 ? deck.stats : null;
+
+      deck.topicStats[key] = {
+        xp: Number(legacy?.xp) || 0,
+        streak: Number(legacy?.streak) || 0,
+        bestStreak: Number(legacy?.bestStreak) || 0,
+        started: Number(legacy?.started) || Date.now(),
+        best: legacy?.best
+          ? JSON.parse(JSON.stringify(legacy.best))
+          : null,
+        signature
+      };
+    } else {
+      const s = deck.topicStats[key];
+
+      s.xp = Number(s.xp) || 0;
+      s.streak = Number(s.streak) || 0;
+      s.bestStreak = Number(s.bestStreak) || 0;
+      s.started = Number(s.started) || Date.now();
+
+      // A Sheets refresh can change a topic's word membership
+      // even when no Latin spelling or definition changes.
+      if (s.signature !== signature) {
+        s.best = null;
+        s.streak = 0;
+      }
+
+      s.signature = signature;
+    }
+  }
+
+  return deck.topicStats[topicStorageKey(deck.selectedTopic)];
+}
+
+function practiceWords() {
+  const deck = activeDeck();
+
+  ensureTopicState(deck);
+
+  return wordsForTopic(deck, deck.selectedTopic);
+}
+
+
+function recognitionAvailable() {
+  return new Set(
+    practiceWords().map(word => word.english)
+  ).size >= 2;
+}
+
+function refreshTopics() {
+  const deck = db.decks[$("savedDecks").value];
+
+  $("practiceTopic").replaceChildren();
+
+  if (!deck) return;
+
+  ensureTopicState(deck);
+
+  for (const topic of deckTopics(deck)) {
+    const count = wordsForTopic(deck, topic).length;
+
+    const option = document.createElement("option");
+    option.value = topic;
+    option.textContent =
+      `${topic} (${count} ${count === 1 ? "word" : "words"})`;
+
+    option.selected = topic === deck.selectedTopic;
+    $("practiceTopic").append(option);
+  }
+
+  updateTopicHelp();
+}
+
+function updateTopicHelp() {
+  const deck = db.decks[$("savedDecks").value];
+  const topic = $("practiceTopic").value;
+
+  if (!deck || !topic) {
+    $("topicHelp").textContent = "Choose a deck and topic.";
+    return;
+  }
+
+  const words = wordsForTopic(deck, topic);
+  const definitions = new Set(
+    words.map(word => word.english)
+  ).size;
+
+  $("topicHelp").textContent = definitions < 2
+    ? "This topic has only one distinct definition. " +
+      "Flash is available; recognition and timed modes are unavailable."
+    : definitions < 4
+      ? `This topic uses ${definitions} answer choices. ` +
+        "Questions and answers stay within this topic."
+      : "Questions and all answer choices stay within this topic.";
+}
+
+// Prepare topic state for both old and new saved decks.
+for (const deck of Object.values(db.decks)) {
+  ensureTopicState(deck);
+}
+
+// Start only after all elements and handlers exist.
 refreshDecks();
 resetSession();
+save();
+
 </script>
 </body>
 </html>
