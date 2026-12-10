@@ -725,6 +725,29 @@ input[type="file"] {
 .topic-picker:hover {
   background: var(--card);
 }
+/* Book credit and contact details */
+
+.source-credit {
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+}
+
+.bottom-notes .source-credit p {
+  margin: 4px 0 0;
+}
+
+.source-credit a {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  overflow-wrap: anywhere;
+}
+
+.source-credit a:focus-visible {
+  outline: 3px solid var(--slate);
+  outline-offset: 3px;
+}
 
 </style>
 </head>
@@ -970,10 +993,31 @@ input[type="file"] {
       <div id="storageNotice" role="status" hidden></div>
 
       <p>
-        Vocabulary refreshes from Google Sheets.
-        Progress stays on this device and browser.
+        Vocabulary checks for Google Sheets updates when the app loads.
+        Progress is saved on this device and browser.
       </p>
+
+      <div class="source-credit">
+        <p>
+          Based on
+          <cite>
+            <a
+              href="https://www.amazon.com/dp/0615702503?plpRedirect=mhFallback&amp;ref=clp_hp_h_pc"
+              target="_blank"
+              rel="noopener noreferrer"
+            >Essential Latin Vocabulary</a>
+          </cite>
+          by Mark A. E. Williams.
+
+        </p>
+
+        <p>
+          Found a bug or typo? Contact
+          <a href="mailto:clee.w.z@gmail.com">clee.w.z@gmail.com</a>.
+        </p>
+      </div>
     </div>
+
   </footer>
 
 
