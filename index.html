@@ -1064,59 +1064,48 @@ input[type="file"] {
     Changed definitions reset that word’s recognition progress.
     Changes to the tested vocabulary reset the race personal best.
   </p>
-</dialog>
-
 <script>
 "use strict";
 
-// Keep the old key so earlier versions can retain browser-local data.
 const STORAGE_KEY = "lectio-v1";
+
+const DEFAULT_SHEET_URL =
+  "https://docs.google.com/spreadsheets/d/e/2PACX-1vQBHZ41YtKXYtabt44HzFjtvcujlLi5SLR9ZoOMutG8KgI4YyBObaOcqwa2cub_UtoKLwl99vCq_O0i/pub?gid=0&single=true&output=csv";
+
+const DEFAULT_DECK_NAME = "WCW Latin Vocabulary";
+
 const $ = id => document.getElementById(id);
 
 const sampleWords = [
-  ["sum, esse, fuī", "to be", "Essential Latin",
-    "Esse gives English “essence.”"],
-
-  ["habeō, habēre, habuī, habitum", "to have; to hold", "Essential Latin",
+  ["sum, esse, fuī", "to be", "Esse gives English “essence.”"],
+  ["habeō, habēre, habuī, habitum", "to have; to hold",
     "Think of habit and inhabit."],
-
-  ["possum, posse, potuī", "to be able", "Essential Latin",
+  ["possum, posse, potuī", "to be able",
     "Potis + sum: to be capable."],
-
-  ["videō, vidēre, vīdī, vīsum", "to see", "Essential Latin",
+  ["videō, vidēre, vīdī, vīsum", "to see",
     "Think of vision and video."],
-
-  ["sciō, scīre, scīvī, scītum", "to know", "Essential Latin",
+  ["sciō, scīre, scīvī, scītum", "to know",
     "Scientia means knowledge."],
-
-  ["causa, causae f.", "cause; reason", "Essential Latin",
+  ["causa, causae f.", "cause; reason",
     "English “cause” preserves the root."],
-
-  ["nātūra, nātūrae f.", "nature", "Essential Latin",
+  ["nātūra, nātūrae f.", "nature",
     "Related to nāscī, to be born."],
-
-  ["mēns, mentis f.", "mind", "Essential Latin",
+  ["mēns, mentis f.", "mind",
     "Mentis gives English “mental.”"],
-
-  ["corpus, corporis n.", "body", "Essential Latin",
+  ["corpus, corporis n.", "body",
     "Think of corporeal."],
-
-  ["ratiō, ratiōnis f.", "reason; account", "Essential Latin",
+  ["ratiō, ratiōnis f.", "reason; account",
     "Related to ratio and rational."]
-].map(([latin, english, topic, hint], i) => ({
-  id: "w" + i,
+].map(([latin, english, hint], index) => ({
+  id: "w" + index,
   latin,
   english,
-  topic,
+  topic: "Essential Latin",
   hint
 }));
 
 function emptyWordStats() {
-  return {
-    run: 0,
-    misses: 0,
-    seen: 0
-  };
+  return { run: 0, misses: 0, seen: 0 };
 }
 
 function freshStats(words) {
@@ -1150,23 +1139,18 @@ let db;
 try {
   db = JSON.parse(localStorage.getItem(STORAGE_KEY));
 
-  if (
-    !db ||
-    !db.decks ||
-    !db.decks[db.active] ||
-    !Array.isArray(db.decks[db.active].words)
-  ) {
-    throw new Error("No usable saved database.");
+  if (!db || !db.decks || !db.decks[db.active]) {
+    throw new Error("No saved database.");
   }
 
-  // Fill in fields missing from earlier versions.
-  for (const savedDeck of Object.values(db.decks)) {
-    if (!savedDeck.stats) {
-      savedDeck.stats = freshStats(savedDeck.words);
+  for (const deck of Object.values(db.decks)) {
+    if (!Array.isArray(deck.words) || !deck.words.length) {
+      throw new Error("Invalid saved deck.");
     }
 
-    const s = savedDeck.stats;
+    deck.stats = deck.stats || freshStats(deck.words);
 
+    const s = deck.stats;
     s.xp = Number(s.xp) || 0;
     s.streak = Number(s.streak) || 0;
     s.bestStreak = Number(s.bestStreak) || 0;
@@ -1174,7 +1158,7 @@ try {
     s.words = s.words || {};
     s.best = s.best || null;
 
-    for (const word of savedDeck.words) {
+    for (const word of deck.words) {
       s.words[word.id] = {
         ...emptyWordStats(),
         ...(s.words[word.id] || {})
@@ -1191,7 +1175,8 @@ function save() {
   } catch {
     $("storageNotice").hidden = false;
     $("storageNotice").textContent =
-      "Browser storage is unavailable or full. Progress may not survive a reload.";
+      "Browser storage is unavailable or full. " +
+      "Progress may not survive a reload.";
   }
 }
 
@@ -1199,22 +1184,13 @@ function activeDeck() {
   return db.decks[db.active];
 }
 
-function activeStats() {
-  return ensureTopicState(activeDeck());
+function latinKey(text) {
+  return text.trim().normalize("NFC").toLowerCase();
 }
 
-
-function wordStats(id) {
-  // Familiarity remains attached to the word, not to a topic.
-  const s = activeDeck().stats;
-
-  if (!s.words[id]) {
-    s.words[id] = emptyWordStats();
-  }
-
-  return s.words[id];
+function definitionKey(text) {
+  return text.trim().normalize("NFC");
 }
-
 
 function shuffle(items) {
   const copy = [...items];
@@ -1227,13 +1203,146 @@ function shuffle(items) {
   return copy;
 }
 
-function latinKey(text) {
-  return text.trim().normalize("NFC").toLowerCase();
+// ----------------------------------------------------
+// Topics and progress
+// ----------------------------------------------------
+
+function wordTopics(word) {
+  const topics = String(word.topic || "")
+    .split(" / ")
+    .map(topic => topic.trim())
+    .filter(Boolean);
+
+  return topics.length
+    ? [...new Set(topics)]
+    : ["Uncategorized"];
 }
 
-function definitionKey(text) {
-  return text.trim().normalize("NFC");
+function deckTopics(deck) {
+  return [...new Set(
+    deck.words.flatMap(word => wordTopics(word))
+  )];
 }
+
+function wordsForTopic(deck, topic) {
+  return deck.words.filter(
+    word => wordTopics(word).includes(topic)
+  );
+}
+
+function topicStorageKey(topic) {
+  return "topic:" + topic;
+}
+
+function vocabularySignature(words) {
+  return JSON.stringify(
+    words.map(word => [
+      latinKey(word.latin),
+      definitionKey(word.english)
+    ]).sort((a, b) =>
+      a[0].localeCompare(b[0]) ||
+      a[1].localeCompare(b[1])
+    )
+  );
+}
+
+function ensureTopicState(deck) {
+  const topics = deckTopics(deck);
+
+  if (!topics.length) {
+    throw new Error("This deck contains no usable vocabulary.");
+  }
+
+  if (!topics.includes(deck.selectedTopic)) {
+    deck.selectedTopic = topics[0];
+  }
+
+  deck.topicStats = deck.topicStats || {};
+
+  const currentKeys = new Set(
+    topics.map(topicStorageKey)
+  );
+
+  // Clear race records for topics that have disappeared.
+  for (const [key, stats] of Object.entries(deck.topicStats)) {
+    if (!currentKeys.has(key)) {
+      stats.best = null;
+      stats.streak = 0;
+      stats.signature = null;
+    }
+  }
+
+  for (const topic of topics) {
+    const key = topicStorageKey(topic);
+    const signature = vocabularySignature(
+      wordsForTopic(deck, topic)
+    );
+
+    if (!Object.prototype.hasOwnProperty.call(deck.topicStats, key)) {
+      // Only a single-topic legacy deck has attributable old scores.
+      const legacy = topics.length === 1 ? deck.stats : null;
+
+      deck.topicStats[key] = {
+        xp: Number(legacy?.xp) || 0,
+        streak: Number(legacy?.streak) || 0,
+        bestStreak: Number(legacy?.bestStreak) || 0,
+        started: Number(legacy?.started) || Date.now(),
+        best: legacy?.best
+          ? JSON.parse(JSON.stringify(legacy.best))
+          : null,
+        signature
+      };
+    } else {
+      const s = deck.topicStats[key];
+
+      s.xp = Number(s.xp) || 0;
+      s.streak = Number(s.streak) || 0;
+      s.bestStreak = Number(s.bestStreak) || 0;
+      s.started = Number(s.started) || Date.now();
+
+      if (s.signature !== signature) {
+        s.best = null;
+        s.streak = 0;
+      }
+
+      s.signature = signature;
+    }
+  }
+
+  return deck.topicStats[topicStorageKey(deck.selectedTopic)];
+}
+
+function activeStats() {
+  const deck = activeDeck();
+
+  return deck.topicStats?.[topicStorageKey(deck.selectedTopic)]
+    || ensureTopicState(deck);
+}
+
+function wordStats(id) {
+  const s = activeDeck().stats;
+
+  if (!s.words[id]) {
+    s.words[id] = emptyWordStats();
+  }
+
+  return s.words[id];
+}
+
+function practiceWords() {
+  const deck = activeDeck();
+  return wordsForTopic(deck, deck.selectedTopic);
+}
+
+function recognitionAvailable() {
+  return new Set(
+    practiceWords().map(word => word.english)
+  ).size >= 2;
+}
+
+// ----------------------------------------------------
+// Session state
+// ----------------------------------------------------
 
 let mode = "study";
 let queue = [];
@@ -1253,6 +1362,28 @@ let raceEvents = [];
 let ghostBest = null;
 let busy = false;
 
+// Used to keep automatic downloads from interrupting interaction.
+let userInteracted = false;
+let autoEpoch = 0;
+let pendingSheetUpdate = null;
+
+// Add automatic-update controls to the existing bottom panel.
+const autoStatus = document.createElement("div");
+autoStatus.id = "autoSheetStatus";
+autoStatus.className = "small";
+autoStatus.setAttribute("role", "status");
+autoStatus.setAttribute("aria-live", "polite");
+autoStatus.style.marginTop = "12px";
+
+const applyUpdateButton = document.createElement("button");
+applyUpdateButton.type = "button";
+applyUpdateButton.className = "quiet drawer-button";
+applyUpdateButton.textContent = "Apply vocabulary update";
+applyUpdateButton.hidden = true;
+
+$("manage").insertAdjacentElement("afterend", autoStatus);
+autoStatus.insertAdjacentElement("afterend", applyUpdateButton);
+
 function isTimed() {
   return mode === "speed" || mode === "ghost";
 }
@@ -1265,7 +1396,7 @@ function multiplier() {
 }
 
 function updateStats() {
-  const d = activeDeck();
+  const deck = activeDeck();
   const s = activeStats();
   const words = practiceWords();
 
@@ -1278,22 +1409,17 @@ function updateStats() {
     : 0;
 
   $("xp").textContent = s.xp.toLocaleString();
-  $("streak").textContent =
-    `${s.streak} · ×${multiplier()}`;
-
-  $("mastery").textContent =
-    `${familiar} / ${words.length}`;
+  $("streak").textContent = `${s.streak} · ×${multiplier()}`;
+  $("mastery").textContent = `${familiar} / ${words.length}`;
 
   $("progress").style.width = percentage + "%";
   $("masteryTrack").setAttribute(
-    "aria-valuenow",
-    String(percentage)
+    "aria-valuenow", String(percentage)
   );
 
-  $("deckName").textContent = d.name;
-
+  $("deckName").textContent = deck.name;
   $("selectedTopic").textContent =
-    `${d.selectedTopic} · ${words.length} ` +
+    `${deck.selectedTopic} · ${words.length} ` +
     (words.length === 1 ? "word" : "words");
 
   const day = Math.max(
@@ -1312,13 +1438,11 @@ function updateStats() {
       button.dataset.mode !== "flip" && !canRecognize;
 
     button.disabled = unavailable;
-
     button.title = unavailable
       ? "This topic needs at least two distinct definitions. Use Flash."
       : "";
   });
 }
-
 
 function stopTimers() {
   clearInterval(timer);
@@ -1329,49 +1453,37 @@ function stopTimers() {
 }
 
 function weightedWord(previousId) {
-  let candidates = practiceWords().filter(
-    word => word.id !== previousId
-  );
+  const words = practiceWords();
+  let candidates = words.filter(word => word.id !== previousId);
 
-  if (!candidates.length) {
-    candidates = practiceWords();
-  }
+  if (!candidates.length) candidates = words;
 
   const weight = word =>
     wordStats(word.id).run >= 2 ? 0.25 : 1;
 
-  const total = candidates.reduce(
-    (sum, word) => sum + weight(word),
-    0
+  let ticket = Math.random() * candidates.reduce(
+    (sum, word) => sum + weight(word), 0
   );
-
-  let ticket = Math.random() * total;
 
   for (const word of candidates) {
     ticket -= weight(word);
-
-    if (ticket < 0) {
-      return word;
-    }
+    if (ticket < 0) return word;
   }
 
   return candidates[candidates.length - 1];
 }
 
 function fillQueue() {
+  const words = practiceWords();
+
   if (mode !== "study") {
-    queue = shuffle(practiceWords()).map(
-      word => word.id
-    );
+    queue = shuffle(words).map(word => word.id);
     return;
   }
 
-  // All words remain eligible.
-  // Familiar words have one-quarter the selection weight.
   queue = [];
-
   let previousId = current?.id || null;
-  const size = Math.max(12, practiceWords().length);
+  const size = Math.max(12, words.length);
 
   for (let i = 0; i < size; i++) {
     const word = weightedWord(previousId);
@@ -1381,14 +1493,18 @@ function fillQueue() {
 }
 
 function scheduleRetry(id) {
-  // Remove other queued copies so the next scheduled appearance
-  // follows 3–4 intervening cards.
   queue = queue.filter(queuedId => queuedId !== id);
 
-  const gap = 3 + Math.floor(Math.random() * 2);
   const otherWords = practiceWords().filter(
     word => word.id !== id
   );
+
+  if (!otherWords.length) {
+    queue.push(id);
+    return;
+  }
+
+  const gap = 3 + Math.floor(Math.random() * 2);
 
   while (queue.length < gap) {
     const previousId = queue.length
@@ -1399,9 +1515,7 @@ function scheduleRetry(id) {
       word => word.id !== previousId
     );
 
-    if (!candidates.length) {
-      candidates = otherWords;
-    }
+    if (!candidates.length) candidates = otherWords;
 
     queue.push(shuffle(candidates)[0].id);
   }
@@ -1410,12 +1524,16 @@ function scheduleRetry(id) {
 }
 
 function reduceQueuedFrequency(id) {
-  // A word that just became familiar loses extra queued copies.
-  // Future batches still include it at a lower selection weight.
   queue = queue.filter(queuedId => queuedId !== id);
 }
 
 function resetSession() {
+  ensureTopicState(activeDeck());
+
+  if (mode !== "flip" && !recognitionAvailable()) {
+    mode = "flip";
+  }
+
   stopTimers();
   sessionVersion++;
 
@@ -1452,17 +1570,15 @@ function resetSession() {
   });
 
   $("footerNote").textContent = mode === "flip"
-    ? "Quick Flip is unscored. Recognition practice builds familiarity."
+    ? "Flash is unscored. Recognition practice builds familiarity."
     : mode === "study"
-      ? "Familiar words remain in rotation at a lower frequency. Misses return after 3–4 cards."
-      : "Timed modes use an evenly shuffled list, with extra retries for words needing practice.";
+      ? "Familiar words appear less often. Misses return after 3–4 other cards."
+      : "Timed modes use shuffled topic vocabulary, with extra retries.";
 
   updateStats();
   fillQueue();
 
   if (isTimed()) {
-    $("topic").textContent = activeDeck().name;
-
     $("latin").textContent = mode === "ghost"
       ? "Race your past self"
       : "A minute of Latin";
@@ -1502,25 +1618,23 @@ function nextCard() {
     }
   }
 
-  if (!queue.length) {
-    fillQueue();
-  }
+  if (!queue.length) fillQueue();
 
-  current = practiceWords().find(
-    word => word.id === queue.shift()
-  );
+  // Remove ONE queue entry before searching for it.
+  // Never call queue.shift() inside the find callback.
+  const words = practiceWords();
+  let nextId = queue.shift();
+  current = words.find(word => word.id === nextId);
 
   if (!current) {
     fillQueue();
-    current = practiceWords().find(
-      word => word.id === queue.shift()
-    );
+    nextId = queue.shift();
+    current = words.find(word => word.id === nextId);
   }
 
-  answered = false;
+  if (!current) return;
 
-  $("topic").textContent =
-    current.topic || activeDeck().name;
+  answered = false;
 
   $("latin").textContent = current.latin;
   $("translation").textContent = current.english;
@@ -1547,7 +1661,7 @@ function nextCard() {
   $("answers").hidden = false;
 
   const alternatives = [...new Set(
-    practiceWords().map(word => word.english)
+    words.map(word => word.english)
   )].filter(english => english !== current.english);
 
   const choices = shuffle([
@@ -1569,7 +1683,6 @@ function nextCard() {
     label.textContent = definition;
 
     button.append(letter, label);
-
     button.addEventListener("click", () => {
       selectAnswer(definition, button);
     });
@@ -1602,7 +1715,6 @@ function selectAnswer(definition, selectedButton) {
 
   if (correct) {
     ws.run = Math.min(2, ws.run + 1);
-
     s.streak++;
     s.bestStreak = Math.max(s.bestStreak, s.streak);
 
@@ -1634,7 +1746,6 @@ function selectAnswer(definition, selectedButton) {
     s.streak = 0;
 
     scheduleRetry(current.id);
-
     selectedButton.classList.add("incorrect");
 
     $("feedback").textContent =
@@ -1655,15 +1766,12 @@ function selectAnswer(definition, selectedButton) {
 
   if (isTimed()) {
     updateClock();
-
     if (!running) return;
 
     const version = sessionVersion;
 
     advanceTimer = setTimeout(() => {
-      if (running && version === sessionVersion) {
-        nextCard();
-      }
+      if (running && version === sessionVersion) nextCard();
     }, correct ? 350 : 1000);
   } else {
     $("next").hidden = false;
@@ -1671,16 +1779,14 @@ function selectAnswer(definition, selectedButton) {
 }
 
 function startTimed() {
-  if (running) return;
+  if (running || !recognitionAvailable()) return;
 
   $("startTimed").hidden = true;
-
   running = true;
   startedAt = performance.now();
   deadline = startedAt + 60000;
 
   nextCard();
-
   timer = setInterval(updateClock, 100);
   updateClock();
 }
@@ -1689,21 +1795,15 @@ function updateClock() {
   if (!running) return;
 
   const now = performance.now();
-  const remaining = Math.max(
-    0,
-    Math.ceil((deadline - now) / 1000)
-  );
-
-  $("clock").textContent = remaining + "s";
+  $("clock").textContent =
+    Math.max(0, Math.ceil((deadline - now) / 1000)) + "s";
 
   if (mode === "ghost" && ghostBest) {
     const elapsed = now - startedAt;
     let ghostScore = 0;
 
     for (const event of ghostBest.events || []) {
-      if (event.t <= elapsed) {
-        ghostScore = event.score;
-      }
+      if (event.t <= elapsed) ghostScore = event.score;
     }
 
     $("sessionText").textContent =
@@ -1713,9 +1813,7 @@ function updateClock() {
       `${sessionCorrect} correct · ${sessionAttempts} attempts`;
   }
 
-  if (now >= deadline) {
-    finishTimed();
-  }
+  if (now >= deadline) finishTimed();
 }
 
 function finishTimed() {
@@ -1723,12 +1821,11 @@ function finishTimed() {
 
   stopTimers();
 
-  const previousBest = activeStats().best;
-  const newBest =
-    !previousBest || sessionCorrect > previousBest.score;
+  const s = activeStats();
+  const newBest = !s.best || sessionCorrect > s.best.score;
 
   if (newBest) {
-    activeStats().best = {
+    s.best = {
       score: sessionCorrect,
       attempts: sessionAttempts,
       events: [...raceEvents],
@@ -1757,12 +1854,11 @@ function finishTimed() {
 
   detail += newBest
     ? "New personal best."
-    : `Personal best: ${activeStats().best.score}.`;
+    : `Personal best: ${s.best.score}.`;
 
   $("practice").hidden = true;
   $("result").hidden = false;
   $("clock").textContent = "";
-
   $("resultTitle").textContent = mode === "ghost"
     ? "Ghost race complete"
     : "60-second practice complete";
@@ -1771,7 +1867,10 @@ function finishTimed() {
   $("resultDetail").textContent = detail;
 }
 
-// CSV parser: handles quoted commas, escaped quotes, and multiline cells.
+// ----------------------------------------------------
+// CSV reading
+// ----------------------------------------------------
+
 function parseCSV(text) {
   text = text.replace(/^\uFEFF/, "");
 
@@ -1798,21 +1897,15 @@ function parseCSV(text) {
       if (field.length) {
         throw new Error("Unexpected quote in a CSV field.");
       }
-
       quoted = true;
     } else if (character === ",") {
       row.push(field);
       field = "";
     } else if (character === "\n" || character === "\r") {
-      if (character === "\r" && text[i + 1] === "\n") {
-        i++;
-      }
+      if (character === "\r" && text[i + 1] === "\n") i++;
 
       row.push(field);
-
-      if (row.some(cell => cell.trim())) {
-        rows.push(row);
-      }
+      if (row.some(cell => cell.trim())) rows.push(row);
 
       row = [];
       field = "";
@@ -1826,10 +1919,7 @@ function parseCSV(text) {
   }
 
   row.push(field);
-
-  if (row.some(cell => cell.trim())) {
-    rows.push(row);
-  }
+  if (row.some(cell => cell.trim())) rows.push(row);
 
   if (rows.length < 2) {
     throw new Error("The CSV needs headers and vocabulary rows.");
@@ -1884,139 +1974,35 @@ function parseCSV(text) {
     new Set(words.map(word => word.english)).size < 4
   ) {
     throw new Error(
-      "Use at least four words with four distinct English definitions."
+      "Use at least four words with four distinct English definitions " +
+      "in the full CSV. Individual topics may be smaller."
     );
   }
 
   return words;
 }
 
-function deckID(words) {
-  const text = JSON.stringify(words);
-  let hash = 2166136261;
-
-  for (let i = 0; i < text.length; i++) {
-    hash ^= text.charCodeAt(i);
-    hash = Math.imul(hash, 16777619);
+function normalizedUrl(raw) {
+  try {
+    const url = new URL(raw);
+    url.hash = "";
+    url.searchParams.sort();
+    return url.href;
+  } catch {
+    return "";
   }
-
-  return "deck-" + (hash >>> 0).toString(16);
 }
 
-function importWords(words, fallbackName) {
-  let id = deckID(words);
+function findLinkedDeck(url) {
+  const key = normalizedUrl(url);
 
-  while (
-    db.decks[id] &&
-    JSON.stringify(db.decks[id].words) !== JSON.stringify(words)
-  ) {
-    id += "-x";
+  if (normalizedUrl(activeDeck().sourceUrl) === key) {
+    return db.active;
   }
 
-  const enteredName = $("deckTitle").value.trim();
-
-  if (!db.decks[id]) {
-    db.decks[id] = {
-      name: enteredName || fallbackName,
-      words,
-      stats: freshStats(words)
-    };
-  } else if (enteredName) {
-    db.decks[id].name = enteredName;
-  }
-
-  db.active = id;
-  save();
-  resetSession();
-  refreshDecks();
-
-  return id;
-}
-
-function vocabularySignature(words) {
-  return JSON.stringify(
-    words.map(word => [
-      latinKey(word.latin),
-      definitionKey(word.english)
-    ]).sort((a, b) =>
-      a[0].localeCompare(b[0]) ||
-      a[1].localeCompare(b[1])
-    )
+  return Object.keys(db.decks).find(id =>
+    normalizedUrl(db.decks[id].sourceUrl) === key
   );
-}
-
-function syncSheetDeck(id, incomingWords, url) {
-  const target = db.decks[id];
-  const oldWords = target.words;
-  const oldStats = target.stats;
-
-  const oldByLatin = new Map(
-    oldWords.map(word => [latinKey(word.latin), word])
-  );
-
-  const incomingKeys = new Set(
-    incomingWords.map(word => latinKey(word.latin))
-  );
-
-  const removed = oldWords.filter(
-    word => !incomingKeys.has(latinKey(word.latin))
-  ).length;
-
-  let added = 0;
-  let changed = 0;
-  let preserved = 0;
-
-  const nextWordStats = {};
-
-  for (const word of incomingWords) {
-    const previous = oldByLatin.get(latinKey(word.latin));
-
-    const sameDefinition = previous &&
-      definitionKey(previous.english) ===
-      definitionKey(word.english);
-
-    if (sameDefinition && oldStats.words[previous.id]) {
-      nextWordStats[word.id] = {
-        ...oldStats.words[previous.id]
-      };
-      preserved++;
-    } else {
-      nextWordStats[word.id] = emptyWordStats();
-
-      if (previous) {
-        changed++;
-      } else {
-        added++;
-      }
-    }
-  }
-
-  const vocabularyChanged =
-    vocabularySignature(oldWords) !==
-    vocabularySignature(incomingWords);
-
-  target.words = incomingWords;
-  target.stats.words = nextWordStats;
-  target.sourceUrl = url;
-  target.lastSynced = Date.now();
-
-  if (vocabularyChanged) {
-    target.stats.best = null;
-    target.stats.streak = 0;
-  }
-
-  db.active = id;
-
-  save();
-  resetSession();
-  refreshDecks();
-
-  $("deckMessage").textContent =
-    `Refreshed: ${preserved} preserved, ${added} added, ` +
-    `${changed} definitions changed, ${removed} removed. ` +
-    (vocabularyChanged
-      ? "Personal best and current streak reset because the tested vocabulary changed. XP retained."
-      : "Personal best and progress retained.");
 }
 
 async function downloadSheet(rawUrl) {
@@ -2033,11 +2019,7 @@ async function downloadSheet(rawUrl) {
   }
 
   const controller = new AbortController();
-
-  const timeout = setTimeout(
-    () => controller.abort(),
-    15000
-  );
+  const timeout = setTimeout(() => controller.abort(), 15000);
 
   try {
     const response = await fetch(url.href, {
@@ -2057,91 +2039,407 @@ async function downloadSheet(rawUrl) {
 
     if (/^\s*(<!doctype|<html)/i.test(text)) {
       throw new Error(
-        "This link returns a webpage, not CSV. Use the published CSV link."
+        "This link returns a webpage, not CSV. " +
+        "Use the published CSV link."
       );
     }
 
-    return {
-      url: url.href,
-      words: parseCSV(text)
-    };
+    return { url: url.href, words: parseCSV(text) };
   } finally {
     clearTimeout(timeout);
   }
 }
 
+function deckID(words) {
+  const text = JSON.stringify(words);
+  let hash = 2166136261;
+
+  for (let i = 0; i < text.length; i++) {
+    hash ^= text.charCodeAt(i);
+    hash = Math.imul(hash, 16777619);
+  }
+
+  return "deck-" + (hash >>> 0).toString(16);
+}
+
+function createOrReuseDeck(words, name) {
+  let id = deckID(words);
+
+  while (
+    db.decks[id] &&
+    JSON.stringify(db.decks[id].words) !== JSON.stringify(words)
+  ) {
+    id += "-x";
+  }
+
+  if (!db.decks[id]) {
+    db.decks[id] = {
+      name,
+      words,
+      stats: freshStats(words)
+    };
+  }
+
+  ensureTopicState(db.decks[id]);
+  return id;
+}
+
+function importWords(words, fallbackName) {
+  const enteredName = $("deckTitle").value.trim();
+  const id = createOrReuseDeck(words, enteredName || fallbackName);
+
+  if (enteredName) db.decks[id].name = enteredName;
+
+  db.active = id;
+  resetSession();
+  refreshDecks();
+  save();
+
+  return id;
+}
+
+function syncSheetDeck(id, incomingWords, url, activate = true) {
+  const target = db.decks[id];
+  ensureTopicState(target);
+
+  const previousTopic = target.selectedTopic;
+  const oldWords = target.words;
+  const oldStats = target.stats;
+
+  const oldByLatin = new Map(
+    oldWords.map(word => [latinKey(word.latin), word])
+  );
+
+  const incomingKeys = new Set(
+    incomingWords.map(word => latinKey(word.latin))
+  );
+
+  const removed = oldWords.filter(
+    word => !incomingKeys.has(latinKey(word.latin))
+  ).length;
+
+  let added = 0;
+  let changed = 0;
+  let preserved = 0;
+  const nextWordStats = {};
+
+  for (const word of incomingWords) {
+    const previous = oldByLatin.get(latinKey(word.latin));
+
+    const sameDefinition = previous &&
+      definitionKey(previous.english) ===
+      definitionKey(word.english);
+
+    if (sameDefinition && oldStats.words[previous.id]) {
+      nextWordStats[word.id] = {
+        ...oldStats.words[previous.id]
+      };
+      preserved++;
+    } else {
+      nextWordStats[word.id] = emptyWordStats();
+      if (previous) changed++;
+      else added++;
+    }
+  }
+
+  const oldSignatures = new Map(
+    deckTopics(target).map(topic => [
+      topic,
+      vocabularySignature(wordsForTopic(target, topic))
+    ])
+  );
+
+  target.words = incomingWords;
+  target.stats.words = nextWordStats;
+  target.sourceUrl = url;
+  target.lastSynced = Date.now();
+
+  // Updates only reset race/streak records for affected topics.
+  ensureTopicState(target);
+
+  const affected = deckTopics(target).filter(topic =>
+    oldSignatures.has(topic) &&
+    oldSignatures.get(topic) !==
+      vocabularySignature(wordsForTopic(target, topic))
+  ).length;
+
+  if (activate) db.active = id;
+
+  if (db.active === id) resetSession();
+
+  refreshDecks();
+  save();
+
+  const topicNote = previousTopic !== target.selectedTopic
+    ? ` The previous topic is unavailable; selected ${target.selectedTopic}.`
+    : "";
+
+  const message =
+    `Refreshed: ${preserved} preserved, ${added} added, ` +
+    `${changed} definitions changed, ${removed} removed. ` +
+    (affected
+      ? `Race records and current streaks reset for ${affected} changed topic(s). XP retained.`
+      : "Existing topic scores retained.") +
+    topicNote;
+
+  $("deckMessage").textContent = message;
+  return message;
+}
+
+// ----------------------------------------------------
+// Drawer controls
+// ----------------------------------------------------
+
 function updateSheetStatus() {
   const selected = db.decks[$("savedDecks").value];
 
-  $("refreshSheet").disabled =
-    busy || !selected?.sourceUrl;
+  $("refreshSheet").disabled = busy || !selected?.sourceUrl;
 
   if (!selected?.sourceUrl) {
     $("sheetStatus").textContent =
-      "This deck is not linked. Import a published Google Sheets CSV URL.";
+      "This deck is not linked. The designated WCW sheet " +
+      "is checked automatically when the page loads.";
     return;
   }
 
-  const lastRefresh = selected.lastSynced
+  const date = selected.lastSynced
     ? new Date(selected.lastSynced).toLocaleString()
     : "Not yet refreshed";
 
   $("sheetStatus").textContent =
-    `Google Sheets connected · Last refresh: ${lastRefresh}`;
+    `Google Sheets connected · Last refresh: ${date}`;
+}
+
+function refreshTopics() {
+  const deck = db.decks[$("savedDecks").value];
+  $("practiceTopic").replaceChildren();
+
+  if (!deck) return;
+
+  ensureTopicState(deck);
+
+  for (const topic of deckTopics(deck)) {
+    const count = wordsForTopic(deck, topic).length;
+    const option = document.createElement("option");
+
+    option.value = topic;
+    option.textContent =
+      `${topic} (${count} ${count === 1 ? "word" : "words"})`;
+
+    option.selected = topic === deck.selectedTopic;
+    $("practiceTopic").append(option);
+  }
+
+  updateTopicHelp();
+}
+
+function updateTopicHelp() {
+  const deck = db.decks[$("savedDecks").value];
+  const topic = $("practiceTopic").value;
+
+  if (!deck || !topic) {
+    $("topicHelp").textContent = "Choose a deck and topic.";
+    return;
+  }
+
+  const definitions = new Set(
+    wordsForTopic(deck, topic).map(word => word.english)
+  ).size;
+
+  $("topicHelp").textContent = definitions < 2
+    ? "Only one distinct definition: use Flash. " +
+      "Recognition and timed modes are unavailable."
+    : definitions < 4
+      ? `This topic uses ${definitions} answer choices. ` +
+        "Questions and answers stay within this topic."
+      : "Questions and all answer choices stay within this topic.";
 }
 
 function refreshDecks() {
   $("savedDecks").replaceChildren();
 
-  for (const [id, savedDeck] of Object.entries(db.decks)) {
+  for (const [id, deck] of Object.entries(db.decks)) {
     const option = document.createElement("option");
     option.value = id;
-
-    option.textContent =
-      `${savedDeck.name} · ${savedDeck.words.length} words`;
-
+    option.textContent = `${deck.name} · ${deck.words.length} words`;
     option.selected = id === db.active;
     $("savedDecks").append(option);
   }
 
   updateSheetStatus();
   refreshTopics();
-
 }
 
 function setBusy(value) {
   busy = value;
 
-  $("drawer").querySelectorAll(
-    "button, input, select"
-  ).forEach(element => {
-    element.disabled = value;
-  });
+  $("drawer").querySelectorAll("button, input, select")
+    .forEach(element => {
+      element.disabled = value;
+    });
 
-  if (!value) {
-    updateSheetStatus();
-  }
+  applyUpdateButton.disabled = value;
+
+  if (!value) updateSheetStatus();
+}
+
+function cancelAutomaticWork() {
+  // A manual import takes precedence over an earlier auto-download.
+  autoEpoch++;
+  pendingSheetUpdate = null;
+  applyUpdateButton.hidden = true;
+  autoStatus.textContent = "";
 }
 
 function showImportError(error) {
-  $("deckMessage").textContent =
-    error.name === "AbortError"
-      ? "The download timed out. Your existing deck is unchanged."
-      : `${error.message} If browser access is blocked, upload the CSV instead.`;
+  $("deckMessage").textContent = error.name === "AbortError"
+    ? "The download timed out. Your existing deck is unchanged."
+    : `${error.message} If browser access is blocked, upload the CSV instead.`;
 }
 
-// Practice buttons
+// ----------------------------------------------------
+// Automatic designated-sheet connection
+// ----------------------------------------------------
+
+function sameWordData(a, b) {
+  // Include topic and hint changes, not only tested definitions.
+  const signature = words => JSON.stringify(
+    words.map(word => [
+      latinKey(word.latin),
+      word.latin,
+      word.english,
+      word.topic || "",
+      word.hint || ""
+    ]).sort((x, y) => x[0].localeCompare(y[0]))
+  );
+
+  return signature(a) === signature(b);
+}
+
+function applyDownloadedDefault(result, id) {
+  if (id && db.decks[id]) {
+    const message = syncSheetDeck(id, result.words, result.url, false);
+    autoStatus.textContent = message;
+  } else {
+    // Reuse an identical file-upload snapshot when possible.
+    id = Object.keys(db.decks).find(key =>
+      !db.decks[key].sourceUrl &&
+      sameWordData(db.decks[key].words, result.words)
+    );
+
+    if (id) {
+      syncSheetDeck(id, result.words, result.url, false);
+    } else {
+      id = createOrReuseDeck(result.words, DEFAULT_DECK_NAME);
+      db.decks[id].sourceUrl = result.url;
+      db.decks[id].lastSynced = Date.now();
+    }
+
+    // New installations switch from the sample to the real sheet.
+    // Other deliberately selected decks remain selected.
+    if (db.active === "sample") {
+      db.active = id;
+      resetSession();
+    }
+
+    refreshDecks();
+    save();
+
+    autoStatus.textContent =
+      "Designated Google Sheet connected. " +
+      (db.active === id
+        ? "Vocabulary is ready."
+        : "Select WCW Latin Vocabulary in Update deck to use it.");
+  }
+
+  pendingSheetUpdate = null;
+  applyUpdateButton.hidden = true;
+}
+
+async function checkDefaultSheet() {
+  const epoch = ++autoEpoch;
+  autoStatus.textContent = "Checking designated Google Sheet…";
+
+  try {
+    const result = await downloadSheet(DEFAULT_SHEET_URL);
+
+    if (epoch !== autoEpoch || busy) return;
+
+    const id = findLinkedDeck(result.url);
+    const target = id ? db.decks[id] : null;
+
+    if (target && sameWordData(target.words, result.words)) {
+      target.lastSynced = Date.now();
+      save();
+
+      // Do not rebuild selectors while the drawer is in use.
+      if (!$("drawer").open) updateSheetStatus();
+
+      autoStatus.textContent = "Google Sheets vocabulary is up to date.";
+      return;
+    }
+
+    if (!userInteracted && !running && !$("drawer").open) {
+      applyDownloadedDefault(result, id);
+    } else {
+      pendingSheetUpdate = { result, id };
+      applyUpdateButton.hidden = false;
+      autoStatus.textContent =
+        "Vocabulary update downloaded. Apply it when you are ready; " +
+        "your current practice has not been changed.";
+    }
+  } catch (error) {
+    if (epoch !== autoEpoch) return;
+
+    autoStatus.textContent =
+      "Could not check Google Sheets. Saved vocabulary is unchanged. " +
+      "Use Update deck to retry.";
+  }
+}
+
+applyUpdateButton.addEventListener("click", () => {
+  if (!pendingSheetUpdate || busy) return;
+
+  if (running) {
+    const confirmed = confirm(
+      "End this timed session and apply the vocabulary update? " +
+      "The incomplete race will not be recorded."
+    );
+
+    if (!confirmed) return;
+  }
+
+  const { result, id } = pendingSheetUpdate;
+  const targetIsActive = id === db.active || db.active === "sample";
+
+  if (targetIsActive) stopTimers();
+
+  applyDownloadedDefault(result, id);
+});
+
+// ----------------------------------------------------
+// Event handlers
+// ----------------------------------------------------
+
+// Any deliberate interaction prevents automatic session replacement.
+document.addEventListener("click", () => {
+  userInteracted = true;
+}, true);
+
+document.addEventListener("input", () => {
+  userInteracted = true;
+}, true);
+
+document.addEventListener("change", () => {
+  userInteracted = true;
+}, true);
+
 $("hintToggle").addEventListener("click", () => {
   const reveal = $("hint").hidden;
 
   $("hint").hidden = !reveal;
-  $("hintToggle").textContent =
-    reveal ? "Hide hint" : "Reveal hint";
-
-  $("hintToggle").setAttribute(
-    "aria-expanded",
-    String(reveal)
-  );
+  $("hintToggle").textContent = reveal ? "Hide hint" : "Reveal hint";
+  $("hintToggle").setAttribute("aria-expanded", String(reveal));
 });
 
 $("next").addEventListener("click", nextCard);
@@ -2164,8 +2462,9 @@ document.querySelectorAll("[data-mode]").forEach(button => {
   });
 });
 
-// Drawer buttons
 $("manage").addEventListener("click", () => {
+  if (busy) return;
+
   if (running) {
     const confirmed = confirm(
       "End this timed session to manage your deck or change topic? " +
@@ -2173,14 +2472,18 @@ $("manage").addEventListener("click", () => {
     );
 
     if (!confirmed) return;
-
     resetSession();
   }
 
-
   refreshDecks();
   $("deckMessage").textContent = "";
-  $("drawer").showModal();
+
+  if (!$("drawer").open) $("drawer").showModal();
+});
+
+$("selectedTopic").addEventListener("click", () => {
+  $("manage").click();
+  if ($("drawer").open) $("practiceTopic").focus();
 });
 
 $("closeDrawer").addEventListener("click", () => {
@@ -2188,9 +2491,7 @@ $("closeDrawer").addEventListener("click", () => {
 });
 
 $("drawer").addEventListener("cancel", event => {
-  if (busy) {
-    event.preventDefault();
-  }
+  if (busy) event.preventDefault();
 });
 
 $("savedDecks").addEventListener("change", () => {
@@ -2199,7 +2500,6 @@ $("savedDecks").addEventListener("change", () => {
 });
 
 $("practiceTopic").addEventListener("change", updateTopicHelp);
-
 
 $("useDeck").addEventListener("click", () => {
   const id = $("savedDecks").value;
@@ -2214,25 +2514,16 @@ $("useDeck").addEventListener("click", () => {
   db.active = id;
   selected.selectedTopic = topic;
 
-  ensureTopicState(selected);
-  save();
   resetSession();
+  save();
   $("drawer").close();
 });
-// Tap the topic label on the main page to open Update deck.
-$("selectedTopic").addEventListener("click", () => {
-  $("manage").click();
-
-  if ($("drawer").open) {
-    $("practiceTopic").focus();
-  }
-});
-
 
 $("csvFile").addEventListener("change", async event => {
   const file = event.target.files[0];
   if (!file) return;
 
+  cancelAutomaticWork();
   setBusy(true);
   $("deckMessage").textContent = "Reading CSV…";
 
@@ -2243,14 +2534,11 @@ $("csvFile").addEventListener("change", async event => {
 
     const words = parseCSV(await file.text());
 
-    importWords(
-      words,
-      file.name.replace(/\.csv$/i, "")
-    );
+    importWords(words, file.name.replace(/\.csv$/i, ""));
 
     $("deckMessage").textContent =
       `Loaded ${words.length} words. ` +
-      "A file upload is a snapshot; use URL import to connect Google Sheets.";
+      "A file upload is a snapshot; URL import connects Google Sheets.";
   } catch (error) {
     $("deckMessage").textContent = error.message;
   } finally {
@@ -2260,52 +2548,43 @@ $("csvFile").addEventListener("change", async event => {
 });
 
 $("importUrl").addEventListener("click", async () => {
+  cancelAutomaticWork();
   setBusy(true);
   $("importUrl").textContent = "Connecting…";
   $("deckMessage").textContent = "";
 
   try {
     const result = await downloadSheet($("csvUrl").value);
-
-    let linkedId =
-      activeDeck().sourceUrl === result.url
-        ? db.active
-        : Object.keys(db.decks).find(
-            id => db.decks[id].sourceUrl === result.url
-          );
+    const linkedId = findLinkedDeck(result.url);
 
     if (linkedId) {
       syncSheetDeck(linkedId, result.words, result.url);
 
-      const enteredName = $("deckTitle").value.trim();
+      const name = $("deckTitle").value.trim();
 
-      if (enteredName) {
-        db.decks[linkedId].name = enteredName;
-        save();
+      if (name) {
+        db.decks[linkedId].name = name;
         refreshDecks();
         updateStats();
+        save();
       }
     } else {
-      const id = importWords(
-        result.words,
-        "Google Sheets Latin"
-      );
+      const id = importWords(result.words, "Google Sheets Latin");
 
       db.decks[id].sourceUrl = result.url;
       db.decks[id].lastSynced = Date.now();
 
-      save();
       refreshDecks();
+      save();
 
       $("deckMessage").textContent =
         `Connected ${result.words.length} words. ` +
-        "After editing the sheet, use Refresh from Google Sheets.";
+        "The designated WCW sheet is also checked on each page load.";
     }
   } catch (error) {
     showImportError(error);
   } finally {
-    $("importUrl").textContent =
-      "Connect / import Google Sheets";
+    $("importUrl").textContent = "Connect / import Google Sheets";
     setBusy(false);
   }
 });
@@ -2315,11 +2594,11 @@ $("refreshSheet").addEventListener("click", async () => {
   const selected = db.decks[id];
 
   if (!selected?.sourceUrl) {
-    $("deckMessage").textContent =
-      "Import a published CSV URL first.";
+    $("deckMessage").textContent = "Import a published CSV URL first.";
     return;
   }
 
+  cancelAutomaticWork();
   setBusy(true);
   $("refreshSheet").textContent = "Refreshing…";
   $("deckMessage").textContent = "";
@@ -2330,11 +2609,11 @@ $("refreshSheet").addEventListener("click", async () => {
   } catch (error) {
     showImportError(error);
   } finally {
-    $("refreshSheet").textContent =
-      "Refresh from Google Sheets";
+    $("refreshSheet").textContent = "Refresh from Google Sheets";
     setBusy(false);
   }
 });
+
 $("resetProgress").addEventListener("click", () => {
   const confirmed = confirm(
     "Reset XP, familiarity, streak, and personal best " +
@@ -2344,192 +2623,38 @@ $("resetProgress").addEventListener("click", () => {
   if (!confirmed) return;
 
   const deck = activeDeck();
-
-  // Reset ALL words, not just the selected topic.
   deck.stats = freshStats(deck.words);
   deck.topicStats = {};
 
-  save();
   resetSession();
+  save();
 
   $("deckMessage").textContent =
     "All progress for the active deck has been reset. " +
     "Its Google Sheets connection is retained.";
 });
 
-
 document.addEventListener("visibilitychange", () => {
-  if (!document.hidden && running) {
-    updateClock();
-  }
+  if (!document.hidden && running) updateClock();
 });
 
 // ----------------------------------------------------
-// Topic support
+// Start
 // ----------------------------------------------------
 
-function wordTopics(word) {
-  // Our CSV uses " / " for entries shared between topics.
-  // A slash without surrounding spaces stays part of the name.
-  const topics = String(word.topic || "")
-    .split(" / ")
-    .map(topic => topic.trim())
-    .filter(Boolean);
-
-  return topics.length
-    ? [...new Set(topics)]
-    : ["Uncategorized"];
-}
-
-function deckTopics(deck) {
-  // Preserve first appearance in the CSV: normally book order.
-  return [...new Set(
-    deck.words.flatMap(word => wordTopics(word))
-  )];
-}
-
-function wordsForTopic(deck, topic) {
-  return deck.words.filter(
-    word => wordTopics(word).includes(topic)
-  );
-}
-
-function topicStorageKey(topic) {
-  // Prefix prevents special object-property names from colliding.
-  return "topic:" + topic;
-}
-
-function ensureTopicState(deck) {
-  const topics = deckTopics(deck);
-
-  if (!topics.length) {
-    throw new Error("This deck contains no usable vocabulary.");
-  }
-
-  if (!topics.includes(deck.selectedTopic)) {
-    // New decks start with the first topic in book order.
-    // A removed or renamed topic also falls back to the first topic.
-    deck.selectedTopic = topics[0];
-  }
-
-  if (!deck.topicStats || typeof deck.topicStats !== "object") {
-    deck.topicStats = {};
-  }
-
-  for (const topic of topics) {
-    const key = topicStorageKey(topic);
-    const words = wordsForTopic(deck, topic);
-    const signature = vocabularySignature(words);
-
-    if (!Object.prototype.hasOwnProperty.call(deck.topicStats, key)) {
-      // A one-topic legacy deck can safely retain its old totals.
-      // Multi-topic legacy totals cannot reliably be attributed.
-      const legacy = topics.length === 1 ? deck.stats : null;
-
-      deck.topicStats[key] = {
-        xp: Number(legacy?.xp) || 0,
-        streak: Number(legacy?.streak) || 0,
-        bestStreak: Number(legacy?.bestStreak) || 0,
-        started: Number(legacy?.started) || Date.now(),
-        best: legacy?.best
-          ? JSON.parse(JSON.stringify(legacy.best))
-          : null,
-        signature
-      };
-    } else {
-      const s = deck.topicStats[key];
-
-      s.xp = Number(s.xp) || 0;
-      s.streak = Number(s.streak) || 0;
-      s.bestStreak = Number(s.bestStreak) || 0;
-      s.started = Number(s.started) || Date.now();
-
-      // A Sheets refresh can change a topic's word membership
-      // even when no Latin spelling or definition changes.
-      if (s.signature !== signature) {
-        s.best = null;
-        s.streak = 0;
-      }
-
-      s.signature = signature;
-    }
-  }
-
-  return deck.topicStats[topicStorageKey(deck.selectedTopic)];
-}
-
-function practiceWords() {
-  const deck = activeDeck();
-
-  ensureTopicState(deck);
-
-  return wordsForTopic(deck, deck.selectedTopic);
-}
-
-
-function recognitionAvailable() {
-  return new Set(
-    practiceWords().map(word => word.english)
-  ).size >= 2;
-}
-
-function refreshTopics() {
-  const deck = db.decks[$("savedDecks").value];
-
-  $("practiceTopic").replaceChildren();
-
-  if (!deck) return;
-
-  ensureTopicState(deck);
-
-  for (const topic of deckTopics(deck)) {
-    const count = wordsForTopic(deck, topic).length;
-
-    const option = document.createElement("option");
-    option.value = topic;
-    option.textContent =
-      `${topic} (${count} ${count === 1 ? "word" : "words"})`;
-
-    option.selected = topic === deck.selectedTopic;
-    $("practiceTopic").append(option);
-  }
-
-  updateTopicHelp();
-}
-
-function updateTopicHelp() {
-  const deck = db.decks[$("savedDecks").value];
-  const topic = $("practiceTopic").value;
-
-  if (!deck || !topic) {
-    $("topicHelp").textContent = "Choose a deck and topic.";
-    return;
-  }
-
-  const words = wordsForTopic(deck, topic);
-  const definitions = new Set(
-    words.map(word => word.english)
-  ).size;
-
-  $("topicHelp").textContent = definitions < 2
-    ? "This topic has only one distinct definition. " +
-      "Flash is available; recognition and timed modes are unavailable."
-    : definitions < 4
-      ? `This topic uses ${definitions} answer choices. ` +
-        "Questions and answers stay within this topic."
-      : "Questions and all answer choices stay within this topic.";
-}
-
-// Prepare topic state for both old and new saved decks.
 for (const deck of Object.values(db.decks)) {
   ensureTopicState(deck);
 }
 
-// Start only after all elements and handlers exist.
+$("csvUrl").value = DEFAULT_SHEET_URL;
+
 refreshDecks();
 resetSession();
 save();
 
+// Download in the background; saved practice is already available.
+checkDefaultSheet();
 </script>
+
 </body>
 </html>
