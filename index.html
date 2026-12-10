@@ -1156,6 +1156,35 @@ input[type="file"] {
 "use strict";
 
 const STORAGE_KEY = "lectio-v1";
+// --- Count anonymous usage via Google Apps Script (raw counts) ---
+const WEB_APP_URL = "https://script.google.com/macros/s/AKfycbx-CTH6owMKjtXbkvO672wCiSGxGzeFSSh91vyGse6-xHz9X3STkAaPpdO9xMzV-Tg/exec";
+
+function sendCount(event) {
+  try {
+    fetch(WEB_APP_URL, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ event }),
+      keepalive: true
+    }).catch(() => {});
+  } catch {
+    // ignore
+  }
+}
+
+// 1) Accessing webpage (raw counts)
+window.addEventListener("load", () => {
+  sendCount("pageview");
+});
+
+// 2) Usage = first meaningful interaction in this load
+let usageSent = false;
+function markUsageOnce() {
+  if (usageSent) return;
+  usageSent = true;
+  sendCount("usage");
+}
+
 
 const DEFAULT_SHEET_URL =
   "https://docs.google.com/spreadsheets/d/e/2PACX-1vQBHZ41YtKXYtabt44HzFjtvcujlLi5SLR9ZoOMutG8KgI4YyBObaOcqwa2cub_UtoKLwl99vCq_O0i/pub?gid=284107475&single=true&output=csv";
@@ -1781,6 +1810,7 @@ function nextCard() {
 
 function selectAnswer(definition, selectedButton) {
   if (answered || !current) return;
+markUsageOnce();
 
   if (isTimed()) {
     if (!running) return;
@@ -1868,6 +1898,8 @@ function selectAnswer(definition, selectedButton) {
 
 function startTimed() {
   if (running || !recognitionAvailable()) return;
+
+  markUsageOnce();
 
   $("startTimed").hidden = true;
   running = true;
