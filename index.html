@@ -1011,8 +1011,8 @@ input[type="file"] {
       <div id="storageNotice" role="status" hidden></div>
 
       <p>
-        Vocabulary checks for Google Sheets updates when the app loads.
-        Progress is saved on this device and browser.
+        Vocabulary updates when the app loads.
+        Progress saved on device.
       </p>
 
       <div class="source-credit">
@@ -1651,7 +1651,7 @@ function resetSession() {
   $("footerNote").textContent = mode === "flip"
     ? "Flash is unscored. Recognition practice builds familiarity."
     : mode === "study"
-      ? "Familiar words appear less often. Misses return after 3–4 other cards."
+      ? "Familiar words appear less often."
       : "Timed modes use shuffled topic vocabulary, with extra retries.";
 
   updateStats();
