@@ -1,0 +1,502 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>WCW Latin — Match</title>
+
+  <link rel="stylesheet"
+        href="https://fonts.googleapis.com/css2?family=Amatic+SC:wght@700&family=EB+Garamond:wght@500&family=Inter:wght@400;500;600&display=swap">
+
+  <style>
+    :root {
+      --paper: #f4f1e9;
+      --surface: #fbf9f3;
+      --ink: #373531;
+      --muted: #625e56;
+      --border: #c9c3b7;
+      --latin: #e1e7d8;
+      --latin-border: #a7af9c;
+      --english: #e1e7eb;
+      --english-border: #a5b1ba;
+      --focus: #566b78;
+      --correct: #c6ddc2;
+      --correct-border: #688763;
+      --incorrect: #95685a;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      background: var(--paper);
+      color: var(--ink);
+      font: 1rem/1.4 Inter, system-ui, sans-serif;
+    }
+
+    main {
+      max-width: 44rem;
+      margin: auto;
+      padding: 0 12px 20px;
+    }
+
+    header {
+      display: grid;
+      grid-template-columns: 64px minmax(0, 1fr) 64px;
+      align-items: center;
+      min-height: 72px;
+      text-align: center;
+    }
+
+    header img {
+      width: 64px;
+      height: 64px;
+      object-fit: contain;
+    }
+
+    header div { grid-column: 2; }
+    h1 { margin: 0; font: 700 2.4rem/1 "Amatic SC", cursive; }
+    header p { margin: 2px 0 0; color: var(--muted); font-size: .8rem; }
+
+    label {
+      display: block;
+      margin: 8px 0 4px;
+      font-size: .85rem;
+    }
+
+    select, button {
+      min-height: 44px;
+      color: inherit;
+      font: inherit;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+    }
+
+    select { width: 100%; padding: 8px; }
+    button { cursor: pointer; }
+    :focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }
+
+    .round-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin: 8px 0 4px;
+    }
+
+    .round-bar button { padding: 6px 12px; font-size: .875rem; }
+    #status { margin: 0; font-size: .875rem; color: var(--muted); }
+
+    #board {
+      position: relative;
+      width: 100%;
+    }
+
+    .bubble {
+      position: absolute;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin: 0;
+      padding: 0;
+      border-radius: 50%;
+      text-align: center;
+    }
+
+    .bubble span {
+      display: block;
+      width: 68%;
+      overflow-wrap: anywhere;
+    }
+
+    .bubble[lang="la"] {
+      background: var(--latin);
+      border-color: var(--latin-border);
+      font: 500 1.22rem/1.12 "EB Garamond", Georgia, serif;
+    }
+
+    .bubble[lang="en"] {
+      background: var(--english);
+      border-color: var(--english-border);
+      font: 500 .9rem/1.2 Inter, system-ui, sans-serif;
+    }
+
+    .bubble[aria-pressed="true"] {
+      box-shadow: inset 0 0 0 2px var(--focus);
+    }
+
+    .bubble.correct {
+      background: var(--correct);
+      border-color: var(--correct-border);
+      box-shadow: inset 0 0 0 2px var(--correct-border);
+    }
+
+    .bubble.incorrect {
+      box-shadow: inset 0 0 0 2px var(--incorrect);
+    }
+
+    .bubble.matched { visibility: hidden; }
+
+    .guidance, footer {
+      text-align: center;
+      color: var(--muted);
+      font-size: .8rem;
+    }
+
+    .guidance { margin: 4px 0 6px; }
+    footer { margin-top: 12px; }
+    footer p { margin: 4px 0; }
+    footer a { color: inherit; }
+  </style>
+</head>
+<body>
+<main>
+  <header>
+    <img src="./logo.png" alt="" onerror="this.hidden = true">
+    <div>
+      <h1>WCW Latin</h1>
+      <p>Match</p>
+    </div>
+  </header>
+
+  <label for="topic">Choose a topic</label>
+  <select id="topic"></select>
+
+  <div class="round-bar">
+    <p id="status" role="status"></p>
+    <button id="play" type="button">New round</button>
+  </div>
+
+  <p class="guidance" id="instructions">
+    Tap a sage Latin bubble and its blue-grey English translation, in either order.
+  </p>
+
+  <div id="board" role="group" aria-label="Matching bubbles"
+       aria-describedby="instructions"></div>
+
+  <footer>
+    <p id="sourceStatus" role="status"></p>
+    <p>Based on
+      <a href="https://www.amazon.com/dp/0615702503?plpRedirect=mhFallback&amp;ref=clp_hp_h_pc"
+         target="_blank" rel="noopener noreferrer">Essential Latin Vocabulary</a>
+      by Mark A. E. Williams.
+    </p>
+    <p>Found a bug or typo? Contact
+      <a href="mailto:clee.w.z@gmail.com">clee.w.z@gmail.com</a>.
+    </p>
+  </footer>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/papaparse@5.4.1/papaparse.min.js"></script>
+<script>
+  const csvURL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vQBHZ41YtKXYtabt44HzFjtvcujlLi5SLR9ZoOMutG8KgI4YyBObaOcqwa2cub_UtoKLwl99vCq_O0i/pub?gid=0&single=true&output=csv";
+
+  const sampleTopic = "3. Nature — C. Water";
+  const sample = [
+    ["aqua, -ae", "water"],
+    ["fōns, fontis", "spring, fountain"],
+    ["rīpa, -ae", "bank (of a river)"],
+    ["lacus, -ūs", "lake"],
+    ["nāvis, -is", "ship"],
+    ["ōra, -ae", "coast"]
+  ].map(([latin, english]) => ({ latin, english, topic: sampleTopic }));
+
+  const topic = document.getElementById("topic");
+  const board = document.getElementById("board");
+  const status = document.getElementById("status");
+  const play = document.getElementById("play");
+  const sourceStatus = document.getElementById("sourceStatus");
+
+  let groups = new Map();
+  let first = null;
+  let locked = false;
+  let remaining = 0;
+  let feedbackTimer;
+  let lastWidth = 0;
+
+  function shuffled(items) {
+    const copy = [...items];
+    for (let i = copy.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [copy[i], copy[j]] = [copy[j], copy[i]];
+    }
+    return copy;
+  }
+
+  function key(text) {
+    return text.normalize("NFC").toLowerCase().replace(/\s+/g, " ").trim();
+  }
+
+  function setDiameter(button, size) {
+    button.style.width = `${size}px`;
+    button.style.height = `${size}px`;
+  }
+
+  function layoutBubbles(force = false) {
+    const width = board.clientWidth;
+    if (!width || (!force && width === lastWidth)) return;
+    lastWidth = width;
+
+    const edge = 7;
+    const gap = 12;
+    const maxSize = width - edge * 2;
+    if (maxSize < 44) return;
+
+    const bubbles = [...board.children].map(button => {
+      const label = button.firstElementChild;
+      let size = Math.min(maxSize, width < 380 ? 88 : 96);
+
+      setDiameter(button, size);
+
+      // Keep the full label inside the circle. Longer labels get larger bubbles.
+      while (label.offsetHeight > size * 0.64 && size < maxSize) {
+        size = Math.min(size + 8, maxSize);
+        setDiameter(button, size);
+      }
+
+      return { button, size };
+    }).sort((a, b) => b.size - a.size);
+
+    const totalArea = bubbles.reduce(
+      (sum, bubble) => sum + Math.PI * ((bubble.size + gap) / 2) ** 2, 0
+    );
+
+    let height = Math.max(
+      175,
+      Math.ceil(totalArea / (width * 0.55)),
+      (bubbles[0]?.size || 0) + edge * 2
+    );
+
+    const placed = [];
+
+    function findSpot(bubble) {
+      const radius = bubble.size / 2;
+      const inset = edge + radius;
+
+      for (let attempt = 0; attempt < 180; attempt++) {
+        const x = inset + Math.random() * (width - 2 * inset);
+        const y = inset + Math.random() * (height - 2 * inset);
+
+        const clear = placed.every(other =>
+          Math.hypot(x - other.x, y - other.y) >= radius + other.radius + gap
+        );
+
+        if (clear) return { x, y, radius };
+      }
+
+      return null;
+    }
+
+    // Place larger circles first. If one won't fit, add room below the board.
+    for (const bubble of bubbles) {
+      let spot = findSpot(bubble);
+
+      if (!spot) {
+        const radius = bubble.size / 2;
+        const inset = edge + radius;
+        const oldHeight = height;
+        spot = {
+          x: inset + Math.random() * (width - 2 * inset),
+          y: oldHeight + gap + radius + Math.random() * 12,
+          radius
+        };
+        height = spot.y + radius + edge;
+      }
+
+      placed.push(spot);
+      bubble.button.style.left = `${spot.x - spot.radius}px`;
+      bubble.button.style.top = `${spot.y - spot.radius}px`;
+    }
+
+    const bottom = Math.max(0, ...placed.map(spot => spot.y + spot.radius));
+    board.style.height = `${Math.ceil(bottom + edge)}px`;
+  }
+
+  function loadDeck(rows) {
+    const previous = topic.value;
+    groups = new Map();
+
+    for (const word of rows) {
+      if (!groups.has(word.topic)) groups.set(word.topic, []);
+      groups.get(word.topic).push(word);
+    }
+
+    topic.replaceChildren();
+    for (const name of groups.keys()) topic.add(new Option(name, name));
+    if (groups.has(previous)) topic.value = previous;
+    newRound();
+  }
+
+  function showRemaining() {
+    status.textContent = remaining === 1 ? "1 pair left" : `${remaining} pairs left`;
+  }
+
+  function newRound() {
+    clearTimeout(feedbackTimer);
+    first = null;
+    locked = false;
+    board.replaceChildren();
+    play.textContent = "New round";
+
+    const pairs = [];
+    const seenLatin = new Set();
+    const seenEnglish = new Set();
+
+    for (const word of shuffled(groups.get(topic.value) || [])) {
+      const latin = key(word.latin);
+      const english = key(word.english);
+      if (seenLatin.has(latin) || seenEnglish.has(english)) continue;
+
+      seenLatin.add(latin);
+      seenEnglish.add(english);
+      pairs.push(word);
+      if (pairs.length === 6) break;
+    }
+
+    remaining = pairs.length;
+    showRemaining();
+
+    const tiles = pairs.flatMap((word, pair) => [
+      { pair, lang: "la", text: word.latin },
+      { pair, lang: "en", text: word.english }
+    ]);
+
+    for (const item of shuffled(tiles)) {
+      const button = document.createElement("button");
+      const label = document.createElement("span");
+      button.type = "button";
+      button.className = "bubble";
+      button.lang = item.lang;
+      button.dataset.pair = item.pair;
+      button.setAttribute("aria-pressed", "false");
+      label.textContent = item.text;
+      button.append(label);
+      button.addEventListener("click", () => chooseBubble(button));
+      board.append(button);
+    }
+
+    layoutBubbles(true);
+  }
+
+  function chooseBubble(button) {
+    if (locked || button.disabled) return;
+
+    if (first === button) {
+      button.setAttribute("aria-pressed", "false");
+      first = null;
+      return;
+    }
+
+    if (!first || first.lang === button.lang) {
+      if (first) first.setAttribute("aria-pressed", "false");
+      first = button;
+      button.setAttribute("aria-pressed", "true");
+      return;
+    }
+
+    const pair = [first, button];
+    first = null;
+    locked = true;
+
+    const correct = pair[0].dataset.pair === pair[1].dataset.pair;
+    const feedback = correct ? "correct" : "incorrect";
+
+    button.setAttribute("aria-pressed", "true");
+    pair.forEach(bubble => bubble.classList.add(feedback));
+    if (!correct) status.textContent = "Not a match. Try again.";
+
+    feedbackTimer = setTimeout(() => {
+      const focused = document.activeElement;
+      const moveFocus = pair.includes(focused);
+      const keyboardFocus = moveFocus && focused.matches(":focus-visible");
+
+      for (const bubble of pair) {
+        bubble.classList.remove(feedback);
+        bubble.setAttribute("aria-pressed", "false");
+        if (correct) {
+          bubble.classList.add("matched");
+          bubble.disabled = true;
+        }
+      }
+
+      locked = false;
+      if (!correct) return;
+
+      remaining--;
+
+      if (remaining === 0) {
+        status.textContent = "All pairs matched!";
+        play.textContent = "Play again";
+      } else {
+        showRemaining();
+      }
+
+      if (moveFocus) {
+        const next = board.querySelector(".bubble:not(:disabled)") || play;
+        next.focus({ preventScroll: !keyboardFocus });
+      }
+    }, 300);
+  }
+
+  function parseDeck(text) {
+    const { data } = Papa.parse(text, { skipEmptyLines: "greedy" });
+    if (!data.length) throw new Error("Empty CSV");
+
+    const headers = data[0].map(cell => cell.trim().toLowerCase());
+    const latinColumn = headers.indexOf("latin");
+    const englishColumn = headers.indexOf("english");
+    const topicColumn = headers.indexOf("topic");
+
+    if ([latinColumn, englishColumn, topicColumn].includes(-1)) {
+      throw new Error("Missing CSV headers");
+    }
+
+    return data.slice(1).map(row => {
+      let name = (row[topicColumn] || "").trim();
+
+      if (name === "4. People & Society — H. Death" &&
+          row[topicColumn + 1]?.trim() === "Dishonor" &&
+          row[topicColumn + 2]?.trim() === "& Grief") {
+        name += ", Dishonor, & Grief";
+      }
+
+      return {
+        latin: (row[latinColumn] || "").trim(),
+        english: (row[englishColumn] || "").trim(),
+        topic: name || "Uncategorised"
+      };
+    }).filter(word => word.latin && word.english);
+  }
+
+  topic.addEventListener("change", newRound);
+  play.addEventListener("click", newRound);
+  window.addEventListener("resize", () => layoutBubbles());
+
+  if (document.fonts) {
+    document.fonts.ready.then(() => layoutBubbles(true));
+  }
+
+  async function start() {
+    loadDeck(sample);
+    sourceStatus.textContent = "Sample deck · Loading Google Sheets vocabulary…";
+
+    try {
+      const response = await fetch(csvURL);
+      if (!response.ok) throw new Error("Could not load CSV");
+
+      const rows = parseDeck(await response.text());
+      if (!rows.length) throw new Error("No vocabulary found");
+
+      loadDeck(rows);
+      sourceStatus.textContent = "Vocabulary loaded from Google Sheets.";
+    } catch {
+      sourceStatus.textContent =
+        "Using the sample deck. Google Sheets vocabulary couldn’t be loaded.";
+    }
+  }
+
+  start();
+</script>
+</body>
+</html>
